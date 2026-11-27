@@ -56,6 +56,10 @@ class LiveSession:
     # ---------- lifecycle ----------
     def start(self) -> None:
         self.e.mt.warm()
+        # load the speech model and the voice now, so the first sentence is as fast as the rest
+        self.e.asr._get(self.e.asr.model_name_for(self.src))
+        if self.dub:
+            self.e.tts.synth("ok", self.voice)
         if self.dub:
             self.player = Player(self.o.get("output"), on_start=self._on_play)
         self.vad = StreamingVAD()
