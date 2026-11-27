@@ -1,0 +1,18 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+
+# downloaded models and binaries (fetched by scripts/download_models.py or the in-app manager)
+models/
+bin/
+*.part
+
+# user data: settings, processed movies, logs
+data/
+
+# local test media and tooling
+samples/
+download*.log
+dl_*.log
+.claude/

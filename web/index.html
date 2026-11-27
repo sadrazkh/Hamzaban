@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hamzaban · همزبان</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/i18n.js"></script>
+  <script>applyI18n();</script>
+</head>
+<body>
+  <div class="app">
+    <!-- ============ Sidebar ============ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs>
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="url(#lg)"/>
+            <path d="M11 22c2.5-6 5.5-6 8 0s5.5 6 8 0" fill="none" stroke="#0a0c11" stroke-width="3" stroke-linecap="round"/>
+            <path d="M11 15h6M23 27h6" stroke="#0a0c11" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>
+        </div>
+        <div>
+          <div class="brand-name" id="brandName">همزبان</div>
+          <div class="brand-sub" data-i18n="brand.sub"></div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-page="movie"><span class="ic" data-icon="film"></span><span data-i18n="nav.movie"></span></button>
+        <button class="nav-item" data-page="live"><span class="ic" data-icon="mic"></span><span data-i18n="nav.live"></span></button>
+        <button class="nav-item" data-page="settings"><span class="ic" data-icon="sliders"></span><span data-i18n="nav.settings"></span></button>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <span class="ic" data-icon="languages"></span>
+          <div class="seg sm" id="langSel">
+            <button data-v="fa">فارسی</button>
+            <button data-v="en">English</button>
+          </div>
+        </div>
+        <div class="sys-card" id="sysCard">
+          <div class="sys-row"><span class="dot" id="dotGpu"></span><span id="sysGpu" data-i18n="sys.checking"></span></div>
+          <div class="sys-row"><span class="dot" id="dotMt"></span><span id="sysMt" data-i18n="sys.engine"></span></div>
+          <div class="sys-foot" data-i18n="sys.foot"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ Main ============ -->
+    <main class="main">
+      <!-- ----- Movie ----- -->
+      <section class="page active" id="page-movie">
+        <header class="page-head">
+          <div>
+            <h1 data-i18n="movie.title"></h1>
+            <p data-i18n="movie.sub"></p>
+          </div>
+        </header>
+
+        <div class="setup-banner" data-banner hidden></div>
+        <div class="drop" id="drop">
+          <div class="drop-glow"></div>
+          <div class="drop-inner">
+            <div class="drop-icon"><span class="ic xl" data-icon="upload"></span></div>
+            <div class="drop-title" data-i18n="drop.title"></div>
+            <div class="drop-sub"><span dir="ltr">MP4 · MKV · AVI · MOV · WEBM</span></div>
+            <button class="btn primary lg" id="btnPick"><span class="ic" data-icon="folder"></span><span data-i18n="drop.pick"></span></button>
+          </div>
+          <div class="opts">
+            <label class="field"><span data-i18n="opt.src"></span><select id="mSrc"></select></label>
+            <span class="arrow ic flip" data-icon="arrowLeft"></span>
+            <label class="field"><span data-i18n="opt.tgt"></span><select id="mTgt"></select></label>
+            <label class="field"><span data-i18n="opt.voice"></span><select id="mVoice"></select></label>
+            <label class="field">
+              <span data-i18n="opt.bg"></span>
+              <select id="mBg">
+                <option value="auto" data-i18n="bg.auto"></option>
+                <option value="duck" data-i18n="bg.duck"></option>
+                <option value="separate" data-i18n="bg.separate"></option>
+              </select>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="mDub" checked />
+              <span class="track"><span class="thumb"></span></span>
+              <span data-i18n="opt.dub"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <h2 data-i18n="lib.title"></h2>
+          <span class="muted" id="libCount"></span>
+        </div>
+        <div class="library" id="library"></div>
+        <div class="empty" id="libEmpty">
+          <span class="ic xl" data-icon="film"></span>
+          <div data-i18n="lib.empty1"></div>
+          <div class="muted" data-i18n="lib.empty2"></div>
+        </div>
+      </section>
+
+      <!-- ----- Live ----- -->
+      <section class="page" id="page-live">
+        <header class="page-head">
+          <div>
+            <h1 data-i18n="live.title"></h1>
+            <p data-i18n="live.sub"></p>
+          </div>
+        </header>
+
+        <div class="setup-banner" data-banner hidden></div>
+        <div class="live-grid">
+          <div class="card live-ctrl">
+            <div class="seg" id="lSource">
+              <button data-v="mic" class="on"><span class="ic" data-icon="mic"></span><span data-i18n="live.mic"></span></button>
+              <button data-v="system"><span class="ic" data-icon="monitor"></span><span data-i18n="live.system"></span></button>
+            </div>
+
+            <label class="field full"><span data-i18n="live.input"></span><select id="lInput"></select></label>
+
+            <div class="pair">
+              <label class="field"><span data-i18n="live.from"></span><select id="lSrc"></select></label>
+              <button class="icon-btn" id="lSwap" data-i18n-title="live.swap"><span class="ic" data-icon="swap"></span></button>
+              <label class="field"><span data-i18n="live.to"></span><select id="lTgt"></select></label>
+            </div>
+
+            <label class="field full"><span data-i18n="live.voice"></span><select id="lVoice"></select></label>
+            <label class="field full"><span data-i18n="live.output"></span><select id="lOutput"></select></label>
+
+            <div class="toggles">
+              <label class="switch"><input type="checkbox" id="lDub" checked /><span class="track"><span class="thumb"></span></span><span data-i18n="live.dub"></span></label>
+              <label class="switch" id="lHalfWrap"><input type="checkbox" id="lHalf" checked /><span class="track"><span class="thumb"></span></span><span data-i18n="live.half"></span></label>
+            </div>
+            <div class="hint" id="lHint"></div>
+          </div>
+
+          <div class="card live-stage">
+            <div class="orb-wrap">
+              <button class="orb" id="lStart" aria-label="start">
+                <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+                <span class="orb-core"><span class="ic xl" data-icon="mic" id="lStartIcon"></span></span>
+              </button>
+              <div class="orb-label" id="lState" data-i18n="live.idle"></div>
+              <div class="orb-sub" id="lDevice"></div>
+            </div>
+            <div class="stats">
+              <div><b id="stCount">0</b><span data-i18n="stats.sentences"></span></div>
+              <div><b id="stLat">—</b><span data-i18n="stats.latency"></span></div>
+              <div><b id="stQueue">0</b><span data-i18n="stats.queue"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="feed-head">
+          <h2 data-i18n="feed.title"></h2>
+          <button class="btn ghost sm" id="lClear"><span class="ic" data-icon="trash"></span><span data-i18n="btn.clear"></span></button>
+        </div>
+        <div class="feed" id="feed">
+          <div class="empty small" id="feedEmpty"><span class="ic" data-icon="waves"></span><div data-i18n="feed.empty"></div></div>
+        </div>
+      </section>
+
+      <!-- ----- Settings ----- -->
+      <section class="page" id="page-settings">
+        <header class="page-head">
+          <div>
+            <h1 data-i18n="settings.title"></h1>
+            <p data-i18n="settings.sub"></p>
+          </div>
+        </header>
+        <div class="settings-grid">
+          <div class="card">
+            <h3><span class="ic" data-icon="cpu"></span><span data-i18n="hw.title"></span></h3>
+            <div class="kv" id="hwList"></div>
+            <label class="switch mt"><input type="checkbox" id="sGpu" /><span class="track"><span class="thumb"></span></span><span data-i18n="hw.gpu_toggle"></span></label>
+          </div>
+          <div class="card">
+            <h3><span class="ic" data-icon="info"></span><span data-i18n="how.title"></span></h3>
+            <div class="pipeline">
+              <div class="step"><span class="ic" data-icon="waves"></span><b data-i18n="how.vad"></b><small>Silero VAD</small></div>
+              <div class="step"><span class="ic" data-icon="text"></span><b data-i18n="how.asr"></b><small>Whisper-turbo · Nava</small></div>
+              <div class="step"><span class="ic" data-icon="languages"></span><b data-i18n="how.mt"></b><small>HY-MT 1.5 · 1.8B</small></div>
+              <div class="step"><span class="ic" data-icon="speaker"></span><b data-i18n="how.tts"></b><small>Piper · sherpa-onnx</small></div>
+            </div>
+            <div class="kv mt" id="pathList"></div>
+          </div>
+          <div class="card span2" id="modelsCard">
+            <div class="models-head">
+              <h3><span class="ic" data-icon="box"></span><span data-i18n="models.title"></span></h3>
+              <span class="muted" id="diskFree"></span>
+            </div>
+            <p class="muted small-note" data-i18n="models.note"></p>
+            <div class="models" id="modelList"></div>
+            <div class="models-foot">
+              <label class="check-all"><input type="checkbox" id="mSelAll" /> <span data-i18n="models.selall"></span></label>
+              <span style="flex:1"></span>
+              <span class="muted" id="selSize"></span>
+              <button class="btn primary" id="btnDownload"><span class="ic" data-icon="download"></span><span data-i18n="models.download"></span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ Player (full window overlay) ============ -->
+  <div class="player" id="player" hidden>
+    <div class="pl-top">
+      <button class="icon-btn" id="plBack" data-i18n-title="btn.back"><span class="ic flip-rtl" data-icon="arrowLeft"></span></button>
+      <div class="pl-title"><b id="plTitle"></b><span id="plMeta" class="muted"></span></div>
+      <div class="pl-top-actions">
+        <span class="badge" id="plProc" hidden></span>
+        <button class="btn ghost sm" id="plExport"><span class="ic" data-icon="download"></span><span data-i18n="btn.export"></span></button>
+        <button class="icon-btn" id="plSide" data-i18n-title="player.toggle_side"><span class="ic" data-icon="list"></span></button>
+      </div>
+    </div>
+    <div class="pl-body">
+      <div class="pl-stage" id="plStage">
+        <video id="plVideo" playsinline muted preload="auto"></video>
+        <div class="pl-novideo" id="plNoVideo" hidden><span class="ic xl" data-icon="film"></span><span id="plNoVideoText" data-i18n="player.preparing"></span></div>
+        <audio id="plAudio" preload="auto"></audio>
+        <div class="subs" id="plSubs"><div class="sub-tgt" id="subTgt"></div><div class="sub-src" id="subSrc"></div></div>
+        <div class="pl-big-play" id="plBigPlay"><span class="ic xl" data-icon="play"></span></div>
+        <div class="pl-controls" id="plControls">
+          <div class="seekbar" id="plSeek">
+            <div class="seek-rail"><div class="seek-ready" id="plReady"></div><div class="seek-fill" id="plFill"></div></div>
+            <div class="seek-thumb" id="plThumb"></div>
+            <div class="seek-tip" id="plTip"></div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-group">
+              <button class="icon-btn" id="plPlay"><span class="ic" data-icon="play"></span></button>
+              <button class="icon-btn" id="plBackward" data-i18n-title="player.back5"><span class="ic" data-icon="rewind"></span></button>
+              <button class="icon-btn" id="plForward" data-i18n-title="player.fwd5"><span class="ic" data-icon="forward"></span></button>
+              <span class="time" id="plTime">0:00 / 0:00</span>
+            </div>
+            <div class="ctrl-group">
+              <div class="seg sm" id="plAudioSel">
+                <button data-v="orig" data-i18n="player.orig"></button>
+                <button data-v="dub" data-i18n="player.dub"></button>
+              </div>
+              <div class="seg sm" id="plSubSel">
+                <button data-v="off" data-i18n="player.sub_off"></button>
+                <button data-v="src" data-i18n="player.sub_src"></button>
+                <button data-v="tgt" data-i18n="player.sub_tgt"></button>
+                <button data-v="both" data-i18n="player.sub_both"></button>
+              </div>
+              <div class="vol">
+                <span class="ic" data-icon="volume"></span>
+                <input type="range" id="plVol" min="0" max="1" step="0.02" value="1" />
+              </div>
+              <button class="icon-btn" id="plSubSize" data-i18n-title="player.sub_size"><span class="ic" data-icon="type"></span></button>
+              <button class="icon-btn" id="plFull" data-i18n-title="player.full"><span class="ic" data-icon="maximize"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="pl-side" id="plSidePanel">
+        <div class="side-head"><b data-i18n="player.transcript"></b><span class="muted" id="plLineCount"></span></div>
+        <div class="lines" id="plLines"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

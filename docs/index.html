@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hamzaban · همزبان — offline speech translator & movie dubber</title>
+<meta name="description" content="Offline speech translator and movie dubber: subtitles, dubbing and live translation, entirely on your own computer. مترجم صوتی آفلاین: زیرنویس، دوبله و ترجمه‌ی زنده." />
+<meta property="og:title" content="Hamzaban · همزبان" />
+<meta property="og:description" content="Offline subtitles, dubbing and live speech translation · زیرنویس، دوبله و ترجمه‌ی زنده‌ی آفلاین" />
+<meta property="og:image" content="screenshots/en/player.png" />
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- non-blocking: the page must work even when Google Fonts is slow or unreachable -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<style>
+:root{
+  --bg:#07090d;--bg2:#0c0f15;--surface:#11151d;--surface2:#171c27;--surface3:#1f2532;
+  --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+  --text:#eef0f5;--text2:#a9b1c1;--text3:#6f788a;
+  --a1:#2fd5c6;--a2:#8b7bff;--grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --ok:#34d399;
+  --font:"Inter","Vazirmatn","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+[lang="fa"]{--font:"Vazirmatn","Inter","Segoe UI",Tahoma,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.muted{color:var(--text3)}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:14px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .2s,background .15s}
+.btn:hover{transform:translateY(-1px);background:var(--surface3)}
+.btn.primary{background:var(--grad);color:#06121a;border:0;box-shadow:0 10px 34px rgba(95,180,245,.3)}
+.btn.primary:hover{box-shadow:0 14px 44px rgba(95,180,245,.45)}
+.btn svg{width:19px;height:19px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:40px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:14px;color:var(--text2)}
+.chip b{color:var(--text)}
+section{padding:90px 0;position:relative}
+.sec-head{text-align:center;max-width:740px;margin:0 auto 46px}
+.eyebrow{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.4px;color:var(--a1);background:rgba(47,213,198,.09);padding:4px 14px;border-radius:30px;margin-bottom:14px}
+.sec-head h2{font-size:clamp(28px,4vw,40px);font-weight:900;margin:0 0 10px;letter-spacing:-.6px;line-height:1.3}
+.sec-head p{color:var(--text2);margin:0;font-size:17px}
+.card{background:linear-gradient(180deg,var(--surface),var(--bg2));border:1px solid var(--line);border-radius:22px}
+.seg{display:inline-flex;background:rgba(255,255,255,.07);border:1px solid var(--line2);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--text2);font:inherit;font-size:13.5px;font-weight:700;padding:5px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.15);color:#fff}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:40;backdrop-filter:saturate(160%) blur(14px);background:rgba(7,9,13,.72);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:66px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;font-weight:900;font-size:19px}
+.brand img{width:34px;height:34px}
+.links{display:flex;gap:2px;margin-inline-start:auto}
+.links a{text-decoration:none;color:var(--text2);font-size:14.5px;font-weight:600;padding:7px 11px;border-radius:10px}
+.links a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.gh{padding:8px 14px;font-size:14px}
+@media(max-width:1000px){.links{display:none}.navlang{margin-inline-start:auto}}
+
+/* hero */
+.hero{padding:86px 0 40px;text-align:center;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30% -20% auto;height:820px;background:radial-gradient(closest-side at 35% 45%,rgba(139,123,255,.2),transparent 70%),radial-gradient(closest-side at 70% 40%,rgba(47,213,198,.15),transparent 70%);pointer-events:none;z-index:-1}
+.hero h1{font-size:clamp(44px,8vw,84px);font-weight:900;margin:14px 0 6px;letter-spacing:-1.5px;line-height:1.15}
+.hero .alt{font-size:.42em;color:var(--text3);font-weight:800;letter-spacing:0;display:block;margin-top:6px}
+.hero .sub{font-size:clamp(18px,2.4vw,23px);color:var(--text2);max-width:780px;margin:0 auto 30px}
+.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
+.hero .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wave{display:flex;gap:4px;justify-content:center;align-items:center;height:56px;margin:0 auto 6px}
+.wave i{width:5px;border-radius:5px;background:var(--grad);animation:w 1.3s ease-in-out infinite;opacity:.85}
+@keyframes w{0%,100%{height:8px}50%{height:46px}}
+
+/* demo player */
+.demo-tabs{display:flex;justify-content:center;margin-bottom:18px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden}
+.stage{position:relative;background:#000;aspect-ratio:16/9}
+.stage video{width:100%;height:100%;display:block;object-fit:cover}
+.subs{position:absolute;inset-inline:5%;bottom:58px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.subs div{background:rgba(0,0,0,.6);padding:3px 14px;border-radius:10px;text-align:center;text-shadow:0 2px 6px #000}
+.subs div:empty{display:none}
+.sub-t{font-size:clamp(16px,2.3vw,26px);font-weight:800}
+.sub-s{font-size:clamp(13px,1.6vw,17px);color:#e5e7ee}
+.bigplay{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;transition:opacity .2s}
+.bigplay span{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2)}
+.bigplay svg{width:34px;height:34px;margin-inline-start:4px}
+.stage.playing .bigplay{opacity:0;pointer-events:none}
+.pctl{position:absolute;inset-inline:0;bottom:0;padding:14px 14px 10px;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);display:flex;flex-direction:column;gap:8px}
+.seek{height:5px;border-radius:5px;background:rgba(255,255,255,.2);cursor:pointer;position:relative;overflow:hidden}
+.seek b{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:var(--grad)}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.ib:hover{background:rgba(255,255,255,.12)}
+.ib svg{width:20px;height:20px}
+.ptime{font-size:13px;direction:ltr;color:#dfe3ec;font-variant-numeric:tabular-nums}
+.side{background:#0a0d12;border-inline-start:1px solid var(--line);display:flex;flex-direction:column;height:0;min-height:100%}  /* as tall as the video, never taller */
+.side h3{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.lines{overflow:auto;padding:8px;flex:1;position:relative}
+.line{padding:8px 12px;border-radius:12px;cursor:pointer;transition:background .15s}
+.line:hover{background:rgba(255,255,255,.04)}
+.line.cur{background:rgba(95,180,245,.11);box-shadow:inset 3px 0 0 var(--a1)}
+[dir="rtl"] .line.cur{box-shadow:inset -3px 0 0 var(--a1)}
+.line .lt{font-size:14.5px;font-weight:600}
+.line .ls{font-size:12.5px;color:var(--text3)}
+.demo-note{text-align:center;color:var(--text3);font-size:14px;margin-top:16px}
+@media(max-width:900px){.demo{grid-template-columns:1fr}.side{height:auto;min-height:0;max-height:300px;border-inline-start:0;border-top:1px solid var(--line)}}
+
+/* features */
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{padding:26px;transition:transform .2s,border-color .2s}
+.feat:hover{transform:translateY(-3px);border-color:var(--line2)}
+.feat .ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--a1);margin-bottom:16px}
+.feat .ico svg{width:24px;height:24px}
+.feat h3{margin:0 0 6px;font-size:18px}
+.feat p{margin:0;color:var(--text2);font-size:15px}
+@media(max-width:900px){.feats{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.feats{grid-template-columns:1fr}}
+
+/* pipeline */
+.pipe{display:flex;align-items:stretch;gap:10px;margin-bottom:18px}
+.pstep{flex:1;padding:18px 14px;text-align:center;cursor:pointer;border-radius:18px;background:var(--surface);border:1px solid var(--line);transition:all .2s}
+.pstep:hover{border-color:var(--line2)}
+.pstep.on{border-color:rgba(47,213,198,.55);background:linear-gradient(180deg,rgba(47,213,198,.09),rgba(139,123,255,.06));box-shadow:0 10px 40px rgba(47,213,198,.1)}
+.pstep .n{font-size:12px;color:var(--text3);font-weight:800}
+.pstep .t{font-weight:800;font-size:16px}
+.pstep .m{font-size:12.5px;color:var(--text3);direction:ltr}
+.parrow{display:grid;place-items:center;width:26px;flex:none}
+.parrow i{display:block;width:8px;height:8px;border-radius:50%;background:var(--a1);animation:flow 1.6s linear infinite;opacity:0}
+@keyframes flow{0%{transform:translateX(-12px);opacity:0}30%{opacity:1}100%{transform:translateX(12px);opacity:0}}
+[dir="rtl"] .parrow i{animation-name:flowr}
+@keyframes flowr{0%{transform:translateX(12px);opacity:0}30%{opacity:1}100%{transform:translateX(-12px);opacity:0}}
+.pdetail{padding:26px 28px;display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:center}
+.pdetail h3{margin:0 0 6px;font-size:21px}
+.pdetail p{margin:0;color:var(--text2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14.5px;margin:0}
+.kv dt{color:var(--text3)}
+.kv dd{margin:0;font-weight:600}
+@media(max-width:800px){.pipe{flex-direction:column}.parrow{display:none}.pdetail{grid-template-columns:1fr}}
+
+/* simulator */
+.sim{padding:26px}
+.sim-ctrl{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:20px;align-items:end;margin-bottom:24px}
+.rng label{display:flex;justify-content:space-between;font-size:14px;color:var(--text2);margin-bottom:6px}
+.rng label b{color:var(--text)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;background:var(--surface3);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--grad);cursor:pointer;box-shadow:0 0 0 4px rgba(95,180,245,.2)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--a1)}
+.tgl{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--text2);user-select:none}
+.tgl input{display:none}
+.tgl span{width:42px;height:24px;border-radius:20px;background:var(--surface3);position:relative;transition:background .2s;flex:none}
+.tgl span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#cfd5e2;transition:inset-inline-start .2s}
+.tgl input:checked+span{background:var(--grad)}
+.tgl input:checked+span::after{inset-inline-start:21px;background:#fff}
+.tl-wrap{display:grid;grid-template-columns:80px 1fr;gap:10px;align-items:center}
+.tl-labels{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--text3)}
+.tl-labels span{height:54px;display:flex;align-items:center}
+.tl{position:relative;direction:ltr;user-select:none}
+.tl-row{position:relative;height:54px;margin-bottom:10px;border-radius:12px;background:rgba(255,255,255,.025)}
+.bar{position:absolute;top:8px;bottom:8px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:#06121a;overflow:hidden;white-space:nowrap;transition:left .35s,width .35s,filter .2s}
+.bar.spk{background:linear-gradient(135deg,#ffd0dc,#ff8fab)}
+.bar.dub{background:var(--grad)}
+.bar.active{filter:brightness(1.25) drop-shadow(0 0 10px rgba(95,180,245,.6))}
+.bar .sp{font-size:11px;font-weight:700;opacity:.75;margin-left:4px}
+.playhead{position:absolute;top:-8px;bottom:-8px;width:2px;background:#fff;box-shadow:0 0 12px #fff;border-radius:2px;left:0}
+.axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text3);direction:ltr;margin-top:2px}
+.now{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.now>div{padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);min-height:76px}
+.now small{color:var(--text3);font-size:12.5px;display:block}
+.sim-out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.sim-out div{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.sim-out b{display:block;font-size:22px}
+.sim-out span{font-size:13px;color:var(--text3)}
+@media(max-width:800px){.sim-ctrl,.sim-out,.now{grid-template-columns:1fr}.tl-wrap{grid-template-columns:1fr}.tl-labels{display:none}}
+
+/* gallery */
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;font-size:14.5px;padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text2);cursor:pointer}
+.tabs button.on{background:var(--surface2);color:var(--text);border-color:var(--line2)}
+.shot{border-radius:20px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.5);background:#000}
+.shot img{width:100%;animation:fade .4s ease}
+@keyframes fade{from{opacity:0;transform:scale(.99)}}
+.shot-cap{text-align:center;color:var(--text2);margin-top:14px}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.mlist{padding:10px}
+.mi{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer}
+.mi:hover{background:rgba(255,255,255,.03)}
+.mi input{width:18px;height:18px;accent-color:var(--a1);flex:none}
+.mi .nm{flex:1}
+.mi .nm small{display:block;color:var(--text3);font-size:12.5px}
+.mi .sz{font-size:13px;color:var(--text2);white-space:nowrap}
+.mi.locked{cursor:default}
+.req{font-size:11px;font-weight:800;color:var(--a1);background:rgba(47,213,198,.1);padding:1px 8px;border-radius:20px;margin-inline-start:6px}
+.calc-out{padding:26px;display:flex;flex-direction:column;gap:18px;position:sticky;top:90px;align-self:start}
+.big{font-size:44px;font-weight:900;line-height:1.1}
+.calc-out .row{display:flex;justify-content:space-between;gap:10px;color:var(--text2);font-size:14.5px}
+.calc-out .row b{color:var(--text);text-align:end}
+@media(max-width:800px){.calc{grid-template-columns:1fr}.calc-out{position:static}}
+
+/* install */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{padding:24px;position:relative}
+.step .num{position:absolute;top:14px;inset-inline-end:20px;font-size:42px;font-weight:900;opacity:.12}
+.step h3{margin:0 0 6px;font-size:17px}
+.step p{margin:0 0 12px;color:var(--text2);font-size:14.5px}
+.code{position:relative;direction:ltr;text-align:left;background:#05070a;border:1px solid var(--line);border-radius:12px;padding:12px 70px 12px 14px;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;color:#cfe8ff;white-space:pre-wrap;word-break:break-all}
+.copy{position:absolute;top:8px;right:8px;font:inherit;font-family:var(--font);font-size:12px;font-weight:700;padding:3px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text2);cursor:pointer}
+.copy.ok{color:var(--ok)}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
+
+/* roadmap + faq */
+.road{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ri{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.ri .dot{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;margin-top:3px}
+.ri.done .dot{background:rgba(52,211,153,.15);color:var(--ok)}
+.ri.next .dot{border:2px dashed var(--text3)}
+.ri.done .dot svg{width:14px;height:14px}
+.ri b{display:block}
+.ri small{color:var(--text3)}
+@media(max-width:700px){.road{grid-template-columns:1fr}}
+.faq{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 20px;transition:border-color .2s}
+.faq details[open]{border-color:var(--line2)}
+.faq summary{cursor:pointer;list-style:none;padding:17px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;color:var(--text3);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 18px;color:var(--text2)}
+
+footer{border-top:1px solid var(--line);padding:34px 0;color:var(--text3);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/logo.svg" alt="" /><span data-t="brand"></span></a>
+    <div class="links">
+      <a href="#demo" data-t="nav.demo"></a><a href="#features" data-t="nav.features"></a><a href="#how" data-t="nav.how"></a>
+      <a href="#sim" data-t="nav.sim"></a><a href="#shots" data-t="nav.shots"></a><a href="#install" data-t="nav.install"></a><a href="#roadmap" data-t="nav.roadmap"></a>
+    </div>
+    <div class="seg navlang" id="langSel"><button data-v="en">EN</button><button data-v="fa">فا</button></div>
+    <a class="btn gh" href="https://github.com/sadrazkh/Hamzaban"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="wave" aria-hidden="true" id="wave"></div>
+    <h1><span class="grad-text" data-t="hero.title"></span><span class="alt" data-t="hero.alt"></span></h1>
+    <p class="sub" data-t-html="hero.sub"></p>
+    <div class="cta">
+      <a class="btn primary" href="#demo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><span data-t="hero.cta1"></span></a>
+      <a class="btn" href="#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.5V15M7 10l5 5 5-5M20 15v3.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5V15"/></svg><span data-t="hero.cta2"></span></a>
+    </div>
+    <div class="chips">
+      <span class="chip" data-t-html="chip.lat"></span>
+      <span class="chip" data-t-html="chip.offline"></span>
+      <span class="chip" data-t-html="chip.mt"></span>
+      <span class="chip" data-t-html="chip.asr"></span>
+    </div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="demo.eyebrow"></span><h2 data-t="demo.title"></h2><p data-t="demo.sub"></p></div>
+    <div class="demo-tabs reveal"><div class="seg" id="pairSel"><button data-v="en-fa" dir="ltr">English → فارسی</button><button data-v="fa-en" dir="ltr">فارسی → English</button></div></div>
+    <div class="card demo reveal">
+      <div class="stage" id="stage">
+        <video id="dv" muted playsinline preload="auto"></video>
+        <audio id="da" preload="auto"></audio>
+        <div class="subs"><div class="sub-t" id="st"></div><div class="sub-s" id="ss"></div></div>
+        <div class="bigplay" id="bigplay"><span><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span></div>
+        <div class="pctl">
+          <div class="seek" id="seek"><b id="seekb"></b></div>
+          <div class="prow">
+            <button class="ib" id="pp" aria-label="play"></button>
+            <span class="ptime" id="ptime">0:00</span>
+            <span style="flex:1"></span>
+            <div class="seg" id="aud"><button data-v="orig" data-t="demo.orig"></button><button data-v="dub" id="dubBtn"></button></div>
+            <div class="seg" id="sub"><button data-v="off" data-t="demo.subOff"></button><button data-v="tgt" data-t="demo.subT"></button><button data-v="both" data-t="demo.subBoth"></button></div>
+          </div>
+        </div>
+      </div>
+      <aside class="side"><h3><span data-t="demo.transcript"></span><span class="muted" id="lc"></span></h3><div class="lines" id="lines"></div></aside>
+    </div>
+    <p class="demo-note reveal" id="demoNote"></p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="feat.eyebrow"></span><h2 data-t="feat.title"></h2><p data-t="feat.sub"></p></div>
+    <div class="feats" id="feats"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="how.eyebrow"></span><h2 data-t="how.title"></h2><p data-t="how.sub"></p></div>
+    <div class="pipe reveal" id="pipe"></div>
+    <div class="card pdetail reveal" id="pdetail"></div>
+  </div>
+</section>
+
+<section id="sim">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="sim.eyebrow"></span><h2 data-t="sim.title"></h2><p data-t="sim.sub"></p></div>
+    <div class="card sim reveal">
+      <div class="sim-ctrl">
+        <div class="rng"><label><span data-t="sim.lat"></span><b id="vLat"></b></label><input type="range" id="rLat" min="0.3" max="3" step="0.1" value="0.9" /></div>
+        <div class="rng"><label><span data-t="sim.ratio"></span><b id="vRat"></b></label><input type="range" id="rRat" min="0.8" max="1.6" step="0.05" value="1.2" /></div>
+        <div class="rng"><label><span data-t="sim.gap"></span><b id="vGap"></b></label><input type="range" id="rGap" min="0.1" max="1.5" step="0.05" value="0.4" /></div>
+        <label class="tgl"><input type="checkbox" id="rAdp" checked /><span></span><i data-t="sim.adaptive" style="font-style:normal"></i></label>
+      </div>
+      <div class="tl-wrap">
+        <div class="tl-labels"><span data-t="sim.speaker"></span><span data-t="sim.dub"></span></div>
+        <div>
+          <div class="tl" id="tl"><div class="tl-row" id="rowS"></div><div class="tl-row" id="rowD"></div><div class="playhead" id="ph"></div></div>
+          <div class="axis" id="axis"></div>
+        </div>
+      </div>
+      <div class="now">
+        <div><small data-t="sim.says"></small><div id="nowS">—</div></div>
+        <div><small data-t="sim.hears"></small><div id="nowD">—</div></div>
+      </div>
+      <div class="sim-out">
+        <div><b id="oFirst"></b><span data-t="sim.first"></span></div>
+        <div><b id="oLag"></b><span data-t="sim.lagEnd"></span></div>
+        <div><b id="oMax"></b><span data-t="sim.maxSpeed"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="shots.eyebrow"></span><h2 data-t="shots.title"></h2><p data-t="shots.sub"></p></div>
+    <div class="tabs reveal" id="tabs"></div>
+    <div class="shot reveal"><img id="shotImg" alt="" /></div>
+    <p class="shot-cap" id="shotCap"></p>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="calc.eyebrow"></span><h2 data-t="calc.title"></h2><p data-t="calc.sub"></p></div>
+    <div class="calc reveal">
+      <div class="card mlist" id="mlist"></div>
+      <div class="card calc-out">
+        <div><span class="muted" data-t="calc.total"></span><div class="big grad-text" id="cTotal"></div></div>
+        <div class="rng"><label><span data-t="calc.net"></span><b id="vNet"></b></label><input type="range" id="rNet" min="2" max="200" step="1" value="20" /></div>
+        <div class="row"><span data-t="calc.time"></span><b id="cTime"></b></div>
+        <div class="row"><span data-t="calc.disk"></span><b id="cDisk"></b></div>
+        <div class="row"><span data-t="calc.resume"></span><b data-t="calc.resumeYes"></b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="inst.eyebrow"></span><h2 data-t="inst.title"></h2><p data-t="inst.sub"></p></div>
+    <div class="steps">
+      <div class="card step reveal"><span class="num">1</span><h3 data-t="inst.s1"></h3><p data-t="inst.s1p"></p><div class="code">winget install Python.Python.3.12 Gyan.FFmpeg</div></div>
+      <div class="card step reveal"><span class="num">2</span><h3 data-t="inst.s2"></h3><p data-t="inst.s2p"></p><div class="code">git clone https://github.com/sadrazkh/Hamzaban.git
+cd Hamzaban</div></div>
+      <div class="card step reveal"><span class="num">3</span><h3 data-t="inst.s3"></h3><p data-t="inst.s3p"></p><div class="code">.\run.bat</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="road.eyebrow"></span><h2 data-t="road.title"></h2></div>
+    <div class="road" id="road"></div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="faq.eyebrow"></span><h2 data-t="faq.title"></h2></div>
+    <div class="faq reveal" id="faqList"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span data-t-html="foot"></span>
+    <a href="https://github.com/sadrazkh/Hamzaban" class="muted">github.com/sadrazkh/Hamzaban</a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+// ---------------------------------------------------------------- strings
+const T = {
+  en: {
+    brand: "Hamzaban", "nav.demo": "Demo", "nav.features": "Features", "nav.how": "How it works", "nav.sim": "Live simulator",
+    "nav.shots": "Screenshots", "nav.install": "Install", "nav.roadmap": "Roadmap",
+    "hero.title": "Hamzaban", "hero.alt": "همزبان · “speaking the same language”",
+    "hero.sub": "Subtitles and <b>dubs movies</b>, and translates speech <b>live</b>. Entirely on your own computer, with no internet.",
+    "hero.cta1": "Watch the demo", "hero.cta2": "Install on Windows",
+    "chip.lat": "Live dub starts <b>0.5–1.3 s</b> after each sentence", "chip.offline": "<b>100%</b> offline & private",
+    "chip.mt": "Translation in <b>33</b> languages", "chip.asr": "Speech recognition in <b>99</b> languages",
+    "demo.eyebrow": "Real output, unedited", "demo.title": "Dubbed and subtitled by Hamzaban",
+    "demo.sub": "Both clips were processed on an ordinary laptop: 44 s of English in 15 s, 32 s of Persian in 13 s. Switch between the original audio and the dub.",
+    "demo.orig": "Original", "demo.subOff": "No subtitles", "demo.subT": "Translation", "demo.subBoth": "Both", "demo.transcript": "Transcript",
+    "demo.dub.en-fa": "Persian dub", "demo.dub.fa-en": "English dub", "demo.lines": "{n} lines",
+    "demo.note.en-fa": "The English voices come from Windows' built-in TTS; Hamzaban made the Persian dub. The music is lowered automatically under the dub.",
+    "demo.note.fa-en": "The Persian dialogue was synthesised for this demo; Hamzaban recognised it with Nava, translated it with HY-MT and spoke it in English.",
+    "feat.eyebrow": "Features", "feat.title": "One app, two modes", "feat.sub": "For watching movies and for conversations. No account, no subscription, and your voice never leaves your computer.",
+    "how.eyebrow": "Under the hood", "how.title": "Four small models in a row", "how.sub": "Click a step to see what it does and how long it takes.", "how.step": "Step {n}",
+    "sim.eyebrow": "Simulator", "sim.title": "How can a live dub be “almost simultaneous”?",
+    "sim.sub": "While the speaker says the next sentence, the previous one is already being dubbed. Change the delay and the translation length and watch how far the dub falls behind.",
+    "sim.lat": "Processing delay per sentence", "sim.ratio": "Translation length vs. original", "sim.gap": "Pause between sentences", "sim.adaptive": "Speed up automatically",
+    "sim.speaker": "Speaker", "sim.dub": "Dub", "sim.says": "The speaker says", "sim.hears": "The listener hears",
+    "sim.first": "From the end of the first sentence to its dub", "sim.lagEnd": "Behind at the end", "sim.maxSpeed": "Highest playback speed",
+    "shots.eyebrow": "Screenshots", "shots.title": "The interface", "shots.sub": "Dark, bilingual (English / Persian, LTR / RTL), with its own player and model manager.",
+    "calc.eyebrow": "Models", "calc.title": "Only download what you need",
+    "calc.sub": "The required models are about 3 GB. Add the rest from inside the app whenever you like. See how long it takes:",
+    "calc.total": "Total size", "calc.net": "Internet speed", "calc.time": "Estimated download time", "calc.disk": "Disk space needed",
+    "calc.resume": "Interrupted download", "calc.resumeYes": "resumes where it stopped", "calc.required": "required",
+    "inst.eyebrow": "Install", "inst.title": "Three steps to your first dub", "inst.sub": "Windows 10 or 11. A GPU is optional (NVIDIA, AMD or Intel).",
+    "inst.s1": "Prerequisites", "inst.s1p": "Install Python 3.12 and FFmpeg.", "inst.s2": "Get the app", "inst.s2p": "Clone the repository.",
+    "inst.s3": "Run", "inst.s3p": "The first run builds the environment and fetches the required models.",
+    "road.eyebrow": "Roadmap", "road.title": "This is only version one", "faq.eyebrow": "FAQ", "faq.title": "Common questions",
+    foot: "<b>Hamzaban</b> · built with faster-whisper, sherpa-onnx, llama.cpp, HY-MT and Piper",
+    s: "s", mb: "MB", gb: "GB", min: "min", h: "h", mbps: "Mbit/s",
+  },
+  fa: {
+    brand: "همزبان", "nav.demo": "دمو", "nav.features": "امکانات", "nav.how": "چطور کار می‌کند", "nav.sim": "شبیه‌ساز زنده",
+    "nav.shots": "تصاویر", "nav.install": "نصب", "nav.roadmap": "نقشه‌ی راه",
+    "hero.title": "همزبان", "hero.alt": "Hamzaban",
+    "hero.sub": "فیلم را <b>زیرنویس و دوبله</b> می‌کند و حرف زدن را <b>لحظه‌ای ترجمه</b> می‌کند. همه‌چیز روی سیستم خودت، بدون اینترنت.",
+    "hero.cta1": "دمو را ببین", "hero.cta2": "نصب روی ویندوز",
+    "chip.lat": "تأخیر دوبله‌ی زنده <b>۰٫۵ تا ۱٫۳ ثانیه</b>", "chip.offline": "<b>۱۰۰٪</b> آفلاین و خصوصی",
+    "chip.mt": "ترجمه‌ی <b>۳۳</b> زبان", "chip.asr": "تشخیص گفتار <b>۹۹</b> زبان",
+    "demo.eyebrow": "خروجی واقعی، بدون ویرایش", "demo.title": "دوبله و زیرنویسی که همزبان ساخته",
+    "demo.sub": "هر دو کلیپ روی یک لپ‌تاپ معمولی پردازش شدند: ۴۴ ثانیه انگلیسی در ۱۵ ثانیه و ۳۲ ثانیه فارسی در ۱۳ ثانیه. بین صدای اصلی و دوبله جابه‌جا شو.",
+    "demo.orig": "صدای اصلی", "demo.subOff": "بدون زیرنویس", "demo.subT": "ترجمه", "demo.subBoth": "هر دو", "demo.transcript": "متن فیلم",
+    "demo.dub.en-fa": "دوبله‌ی فارسی", "demo.dub.fa-en": "دوبله‌ی انگلیسی", "demo.lines": "{n} جمله",
+    "demo.note.en-fa": "صدای انگلیسی را خود ویندوز ساخته و دوبله‌ی فارسی را همزبان؛ موسیقی زیر دوبله خودکار کم می‌شود.",
+    "demo.note.fa-en": "دیالوگ فارسی برای این دمو ساخته شده؛ همزبان آن را با Nava شنید، با HY-MT ترجمه کرد و به انگلیسی خواند.",
+    "feat.eyebrow": "امکانات", "feat.title": "یک برنامه، دو حالت", "feat.sub": "برای تماشای فیلم و برای گفتگو. بدون حساب کاربری، بدون اشتراک و بدون فرستادن صدای تو به جایی.",
+    "how.eyebrow": "زیر کاپوت", "how.title": "چهار مدل کوچک، پشت‌سرهم", "how.sub": "روی هر مرحله بزن تا ببینی چه می‌کند و چقدر طول می‌کشد.", "how.step": "مرحله‌ی {n}",
+    "sim.eyebrow": "شبیه‌ساز", "sim.title": "دوبله‌ی زنده چطور «تقریباً همزمان» است؟",
+    "sim.sub": "وقتی گوینده جمله‌ی بعد را می‌گوید، جمله‌ی قبل در حال دوبله است. تأخیر و طول ترجمه را تغییر بده و ببین دوبله چقدر عقب می‌ماند.",
+    "sim.lat": "تأخیر پردازش هر جمله", "sim.ratio": "طول ترجمه نسبت به اصل", "sim.gap": "مکث بین جمله‌ها", "sim.adaptive": "تندتر کردن خودکار",
+    "sim.speaker": "گوینده", "sim.dub": "دوبله", "sim.says": "گوینده می‌گوید", "sim.hears": "شنونده می‌شنود",
+    "sim.first": "از پایان جمله‌ی اول تا شروع دوبله", "sim.lagEnd": "عقب‌ماندگی در پایان", "sim.maxSpeed": "بیشترین سرعت پخش",
+    "shots.eyebrow": "تصاویر", "shots.title": "رابط کاربری", "shots.sub": "تیره و دوزبانه (فارسی / انگلیسی، راست‌به‌چپ / چپ‌به‌راست)، با پخش‌کننده‌ی اختصاصی و مدیریت مدل‌ها.",
+    "calc.eyebrow": "مدل‌ها", "calc.title": "فقط چیزی را که لازم داری دانلود کن",
+    "calc.sub": "مدل‌های لازم حدود ۳ گیگ‌اند. بقیه را هر وقت خواستی از داخل برنامه اضافه کن. حساب کن چقدر طول می‌کشد:",
+    "calc.total": "حجم کل", "calc.net": "سرعت اینترنت", "calc.time": "زمان تقریبی دانلود", "calc.disk": "فضای لازم روی دیسک",
+    "calc.resume": "دانلود نیمه‌کاره", "calc.resumeYes": "از همان‌جا ادامه می‌یابد", "calc.required": "لازم",
+    "inst.eyebrow": "نصب", "inst.title": "سه قدم تا اولین دوبله", "inst.sub": "ویندوز ۱۰ یا ۱۱. کارت گرافیک اختیاری است (NVIDIA، AMD یا Intel).",
+    "inst.s1": "پیش‌نیازها", "inst.s1p": "پایتون ۳.۱۲ و FFmpeg را نصب کن.", "inst.s2": "دریافت برنامه", "inst.s2p": "مخزن را کلون کن.",
+    "inst.s3": "اجرا", "inst.s3p": "بار اول محیط را می‌سازد و مدل‌های لازم را می‌گیرد.",
+    "road.eyebrow": "نقشه‌ی راه", "road.title": "این تازه نسخه‌ی اول است", "faq.eyebrow": "پرسش‌ها", "faq.title": "سؤال‌های رایج",
+    foot: "<b>همزبان</b> · ساخته‌شده با faster-whisper، sherpa-onnx، llama.cpp، HY-MT و Piper",
+    s: "ثانیه", mb: "مگ", gb: "گیگ", min: "دقیقه", h: "ساعت", mbps: "مگابیت",
+  },
+};
+const FEATS = [
+  ["film", ["Cinema", "Drop in a movie and get original subtitles, translated subtitles and a dub. Export an MKV with every track."], ["سینما", "فیلم را بکش و رها کن؛ زیرنویس اصلی، زیرنویس ترجمه و دوبله تحویل بگیر. خروجی MKV با همه‌ی ترک‌ها."]],
+  ["mic", ["Live translation", "Microphone, system audio or a file. Sentence by sentence and pipelined; the dub starts within 1.5 s of each sentence ending."], ["ترجمه‌ی زنده", "میکروفون، صدای سیستم یا فایل. جمله‌به‌جمله و موازی؛ دوبله کمتر از ۱٫۵ ثانیه بعد از پایان جمله پخش می‌شود."]],
+  ["lock", ["Fully offline", "Once the models are downloaded, no internet is needed. Your voice never leaves your computer."], ["کاملاً آفلاین", "بعد از دانلود مدل‌ها هیچ اینترنتی لازم نیست. صدای تو هیچ‌وقت از سیستمت بیرون نمی‌رود."]],
+  ["music", ["Keeps the music", "Drops the dialogue channel of 5.1 films; in stereo it ducks the original under the dub or separates it with AI."], ["موسیقی حفظ می‌شود", "کانال دیالوگ فیلم‌های ۵.۱ حذف می‌شود؛ در استریو صدای اصلی زیر دوبله کم می‌شود یا با هوش مصنوعی جدا می‌شود."]],
+  ["captions", ["Its own player", "Switch original/dub with one key, bilingual subtitles, the full transcript beside the picture, jump to any line."], ["پخش‌کننده‌ی اختصاصی", "جابه‌جایی صدای اصلی و دوبله با یک کلید، زیرنویس دوزبانه، متن کامل فیلم و پرش به هر جمله."]],
+  ["globe", ["Bilingual", "The whole app works in English and Persian, left-to-right and right-to-left, and translates in both directions."], ["دوزبانه", "کل برنامه انگلیسی و فارسی است، چپ‌به‌راست و راست‌به‌چپ، و در هر دو جهت ترجمه می‌کند."]],
+];
+const PIPE = [
+  { m: "Silero VAD", en: ["Speech detection", "Listens to the input and cuts a piece as soon as the speaker finishes a sentence, even at a short pause. Someone who never pauses is cut every 9 s at most.", [["Size", "2 MB"], ["Time", "< 1 ms per 30 ms of audio"], ["Runs on", "CPU"]]], fa: ["تشخیص جمله", "صدای ورودی را گوش می‌دهد و همین که گوینده جمله را تمام کرد (حتی با مکثی کوتاه) آن تکه را جدا می‌کند. اگر کسی بی‌وقفه حرف بزند، حداکثر هر ۹ ثانیه برش می‌خورد.", [["حجم", "۲ مگابایت"], ["زمان", "زیر ۱ میلی‌ثانیه برای هر ۳۰ میلی‌ثانیه صدا"], ["اجرا", "CPU"]]] },
+  { m: "Whisper-turbo · Nava", en: ["Speech to text", "Turns speech into text, with word timings for movies so subtitles land in the right place. Persian uses Nava, trained on 579 hours of Persian speech.", [["Size", "1.6 GB"], ["Time", "~0.5 s per sentence"], ["Runs on", "CUDA / CPU"]]], fa: ["گفتار به متن", "گفتار را به متن تبدیل می‌کند و برای فیلم زمان دقیق را هم می‌دهد تا زیرنویس‌ها سر جایشان باشند. برای فارسی از Nava استفاده می‌کند که روی ۵۷۹ ساعت گفتار فارسی آموزش دیده.", [["حجم", "۱٫۶ گیگ"], ["زمان", "حدود ۰٫۵ ثانیه برای هر جمله"], ["اجرا", "CUDA / CPU"]]] },
+  { m: "HY-MT 1.5 · 1.8B", en: ["Translation", "Tencent's dedicated translation model, built for small devices. Guards catch the rare case where it translates the wrong thing and retry.", [["Size", "1.1 GB (4-bit)"], ["Time", "0.2–0.4 s per sentence"], ["Runs on", "llama.cpp · Vulkan"]]], fa: ["ترجمه", "مدل ترجمه‌ی تخصصی Tencent که برای دستگاه‌های کم‌توان ساخته شده. اگر به‌ندرت چیز اشتباهی را ترجمه کند، خودکار دوباره تلاش می‌شود.", [["حجم", "۱٫۱ گیگ (۴ بیتی)"], ["زمان", "۰٫۲ تا ۰٫۴ ثانیه برای هر جمله"], ["اجرا", "llama.cpp · Vulkan"]]] },
+  { m: "Piper · sherpa-onnx", en: ["Text to speech", "Reads the translation with a natural voice. In movies, a line that is longer than its slot is read a little faster to stay in sync with the picture.", [["Size", "67 MB per voice"], ["Time", "~0.1 s per sentence"], ["Runs on", "CPU"]]], fa: ["متن به گفتار", "ترجمه را با صدای طبیعی می‌خواند. در فیلم، اگر جمله‌ی دوبله از جای خودش بلندتر باشد کمی تندتر خوانده می‌شود تا با تصویر جلو برود.", [["حجم", "۶۷ مگ برای هر صدا"], ["زمان", "حدود ۰٫۱ ثانیه برای هر جمله"], ["اجرا", "CPU"]]] },
+];
+const SIM = {
+  en: [["سلام، ببخشید دیر کردم. ترافیک خیلی سنگین بود.", "Hi, sorry I'm late. The traffic was really heavy.", 2.9], ["اشکالی نداره، من هم تازه رسیدم.", "No problem, I just got here too.", 2.1], ["یه چای داغ، لطفاً. امروز هوا خیلی سرده.", "A hot tea, please. It's really cold today.", 3.2], ["برنامه‌ی سفر شمال رو آماده کردی؟", "Did you get the trip plan ready?", 2.4], ["آره، به نظرم جمعه صبح زود راه بیفتیم.", "Yes, I think we should leave early Friday.", 3.0], ["عالیه، پس به بقیه هم خبر می‌دم.", "Great, I'll let the others know.", 2.3]],
+  fa: [["Good evening, detective.", "شب بخیر، کارآگاه.", 1.8], ["I didn't expect to see you here tonight.", "فکر نمی‌کردم امشب اینجا ببینمت.", 2.3], ["Well, I had a feeling you would come back to the old library.", "خب، حس می‌کردم به آن کتابخانه‌ی قدیمی برمی‌گردی.", 3.6], ["The book you were looking for is not on the shelf anymore.", "کتابی که دنبالش بودی دیگر روی قفسه نیست.", 3.0], ["Someone took it three days ago, just before the storm.", "یک نفر سه روز پیش، درست قبل از طوفان، برش داشت.", 3.3], ["Do you know who it was? This is important.", "می‌دانی کی بود؟ این مهم است.", 2.6]],
+};
+const SHOTS = [["player", "Player", "پخش‌کننده", "Dub with bilingual subtitles and the full transcript beside the picture", "دوبله با زیرنویس دوزبانه و متن کامل فیلم کنار تصویر"],
+  ["movie", "Cinema", "سینما", "Pick a movie, languages, the dub voice and how the music is kept; plus your library", "انتخاب فیلم، زبان، صدای دوبلور و نحوه‌ی حفظ موسیقی؛ و کتابخانه‌ی فیلم‌ها"],
+  ["live", "Live", "ترجمه زنده", "Microphone or system audio, language swap and an input level meter", "میکروفون یا صدای سیستم، جابه‌جایی زبان‌ها و نمایش سطح صدا"],
+  ["live-feed", "Conversation", "گفتگو", "Every sentence with its original, translation and measured latency", "هر جمله با متن اصلی، ترجمه و زمان تأخیرش"],
+  ["models", "Models", "مدل‌ها", "Hardware status and the model download manager", "وضعیت سخت‌افزار و مدیریت دانلود مدل‌ها"]];
+const MODELS = [["Whisper large-v3-turbo", "Speech to text, 99 languages", "گفتار به متن، ۹۹ زبان", 1620, true], ["HY-MT 1.5 · 1.8B", "Translation, 33 languages", "ترجمه‌ی ۳۳ زبان", 1135, true],
+  ["llama.cpp", "Translation runtime", "موتور اجرای ترجمه", 39, true], ["Silero VAD", "Sentence detection", "تشخیص جمله", 2, true],
+  ["Amir · امیر", "Persian voice, male", "صدای فارسی، مرد", 67, true], ["Lessac", "English voice, female", "صدای انگلیسی، زن", 67, true],
+  ["Nava", "Persian speech to text", "گفتار به متن مخصوص فارسی", 1620, false], ["UVR MDX-Net", "Separates dialogue from music", "جدا کردن دیالوگ از موسیقی", 67, false],
+  ["Gyro · جایرو", "Persian voice, male", "صدای فارسی، مرد", 67, false], ["Ganji · گنجی", "Persian voice, male", "صدای فارسی، مرد", 67, false],
+  ["Haaniye · هانیه", "Persian voice, female", "صدای فارسی، زن", 67, false], ["Amy", "English voice, female", "صدای انگلیسی، زن", 67, false]];
+const ROAD = [[1, "Bilingual subtitles and movie dubbing", "Keeping the music: 5.1, ducking, UVR", "زیرنویس دوزبانه و دوبله‌ی فیلم", "با حفظ موسیقی: ۵.۱، ducking، UVR"],
+  [1, "Pipelined live translation", "Microphone, system audio or a file", "ترجمه‌ی زنده‌ی موازی", "میکروفون، صدای سیستم یا فایل"],
+  [1, "Model manager in the app", "Select, resumable download, cancel, delete", "مدیریت مدل‌ها داخل برنامه", "انتخاب، دانلود با ادامه، لغو و حذف"],
+  [1, "Bilingual app (EN / FA)", "Persian↔English in both directions", "برنامه‌ی دوزبانه", "ترجمه در هر دو جهت فارسی و انگلیسی"],
+  [0, "Keep the actor's voice", "Voice cloning for a more natural dub", "حفظ تن صدای بازیگر", "Voice cloning برای دوبله‌ی طبیعی‌تر"],
+  [0, "A different voice per character", "Speaker diarisation and automatic voice choice", "صدای جدا برای هر شخصیت", "تشخیص گوینده و انتخاب خودکار صدا"],
+  [0, "Watch while it processes", "Start playback before processing finishes", "تماشا هم‌زمان با پردازش", "شروع پخش پیش از تمام شدن پردازش"],
+  [0, "Subtitle editor", "Fix a translation and rebuild that line's dub", "ویرایشگر زیرنویس", "اصلاح ترجمه و ساخت دوباره‌ی دوبله"],
+  [0, "Android", "The same engines on a phone", "نسخه‌ی اندروید", "همان موتورها روی گوشی"],
+  [0, "Echo cancellation", "Dub and system audio on one output", "حذف اکو", "دوبله و صدای سیستم روی یک خروجی"]];
+const FAQ = [
+  ["Does it really work without internet?", "Yes. Internet is only needed once, to download the models. After that, audio, text and translations never leave your computer.", "واقعاً بدون اینترنت کار می‌کند؟", "بله. فقط برای دانلود یک‌باره‌ی مدل‌ها اینترنت لازم است. بعد از آن صدا، متن و ترجمه هیچ‌وقت از سیستم بیرون نمی‌روند."],
+  ["Does the dub keep the actor's voice?", "Not yet. The dub uses a fixed voice (e.g. Amir, Haaniye, Lessac). Voice cloning and a separate voice per character are on the roadmap.", "تن صدای بازیگر حفظ می‌شود؟", "در نسخه‌ی فعلی نه. دوبله با یک صدای ثابت (مثلاً امیر، هانیه یا Lessac) انجام می‌شود. حفظ تن صدا و صدای جدا برای هر شخصیت در نقشه‌ی راه است."],
+  ["What happens to the film's music and effects?", "For 5.1 films only the dialogue channel is removed. In stereo, the original is lowered automatically whenever the dub speaks, or you can choose AI dialogue removal (UVR).", "موسیقی و افکت‌های فیلم چه می‌شوند؟", "در فیلم‌های ۵.۱ فقط کانال دیالوگ حذف می‌شود. در استریو صدای اصلی وقتی دوبله حرف می‌زند خودکار کم می‌شود، یا می‌توانی حذف دیالوگ با هوش مصنوعی (UVR) را انتخاب کنی."],
+  ["Do I need a graphics card?", "No, it runs on the CPU too; live translation is a bit slower and movies take several times longer. With a 4 GB GPU, a 44-second clip is ready in 15 seconds.", "بدون کارت گرافیک هم کار می‌کند؟", "بله، روی CPU هم اجرا می‌شود؛ ترجمه‌ی زنده کمی کندتر است و پردازش فیلم چند برابر بیشتر طول می‌کشد. با یک کارت گرافیک ۴ گیگی، یک کلیپ ۴۴ ثانیه‌ای در ۱۵ ثانیه آماده می‌شود."],
+  ["Which languages are supported?", "Speech recognition in 99 languages, translation in 33 (English, Persian, Arabic, Turkish, French, German, Russian, …). Dub voices are installed for English and Persian.", "کدام زبان‌ها پشتیبانی می‌شوند؟", "تشخیص گفتار ۹۹ زبان و ترجمه ۳۳ زبان (انگلیسی، فارسی، عربی، ترکی، فرانسوی، آلمانی، روسی و…). صدای دوبلور برای فارسی و انگلیسی نصب می‌شود."],
+  ["In system-audio mode, does the dub get translated again?", "If the dub plays on the same output that is being captured, yes. Send it to headphones or another device; the app warns you about this.", "در حالت صدای سیستم، دوبله دوباره ترجمه می‌شود؟", "اگر دوبله از همان خروجی‌ای پخش شود که ضبط می‌شود، بله. آن را روی هدفون یا دستگاه دیگری بگذار؛ برنامه هم در این حالت هشدار می‌دهد."],
+];
+const ICON = {
+  film: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/>',
+  mic: '<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>',
+  lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  captions: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>',
+  globe: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5C9.4 18.7 8.1 15.5 8.1 12S9.4 5.3 12 2.5z"/>',
+  play: '<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/>',
+  check: '<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+
+// ---------------------------------------------------------------- language
+let LANG = (() => {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "fa" || q === "en") return q;
+  try { const s = localStorage.getItem("hz.site.lang"); if (s === "fa" || s === "en") return s; } catch {}
+  return (navigator.language || "").toLowerCase().startsWith("fa") ? "fa" : "en";
+})();
+const t = (k, v) => { let s = T[LANG][k] ?? T.en[k] ?? k; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] ?? ""); return s; };
+const L = (en, fa) => (LANG === "fa" ? fa : en);
+const num = (n, d = 0) => Number(n).toLocaleString(LANG === "fa" ? "fa-IR" : "en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmt = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === "fa" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
+  document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));
+  $$("#langSel button").forEach((b) => b.classList.toggle("on", b.dataset.v === LANG));
+  renderFeats(); renderPipe(); renderShots(); renderCalc(); renderRoad(); renderFaq(); computePlan(); demoLabels();
+  document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+}
+$$("#langSel button").forEach((b) => (b.onclick = () => {
+  LANG = b.dataset.v;
+  try { localStorage.setItem("hz.site.lang", LANG); } catch {}
+  const u = new URL(location.href); u.searchParams.set("lang", LANG); history.replaceState(null, "", u);
+  applyLang();
+}));
+
+$("#wave").innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;animation-duration:${(1 + (i % 5) * 0.12).toFixed(2)}s"></i>`).join("");
+
+// ---------------------------------------------------------------- demo player
+const D = { pair: LANG === "fa" ? "en-fa" : "fa-en", lines: [], audio: "dub", sub: "both", cur: -2 };
+const v = $("#dv"), a = $("#da"), stage = $("#stage");
+function demoLabels() {
+  $("#dubBtn").textContent = t("demo.dub." + D.pair);
+  $("#demoNote").textContent = t("demo.note." + D.pair);
+  $("#lc").textContent = D.lines.length ? t("demo.lines", { n: num(D.lines.length) }) : "";
+}
+async function loadPair(pair) {
+  D.pair = pair; D.cur = -2;
+  $$("#pairSel button").forEach((b) => b.classList.toggle("on", b.dataset.v === pair));
+  v.src = `demo/${pair}/video.mp4`;
+  setAudio(D.audio);
+  try { D.lines = await (await fetch(`demo/${pair}/lines.json`)).json(); } catch { D.lines = []; }
+  const [src, tgt] = pair.split("-");
+  const dirOf = (l) => (l === "fa" ? "rtl" : "ltr");
+  $("#st").dir = dirOf(tgt); $("#ss").dir = dirOf(src);
+  $("#lines").innerHTML = D.lines.map((l, i) => `<div class="line" data-i="${i}"><div class="lt" dir="${dirOf(tgt)}">${l.tgt}</div><div class="ls" dir="${dirOf(src)}">${l.src}</div></div>`).join("");
+  document.querySelectorAll("#lines .line").forEach((el) => (el.onclick = () => { v.currentTime = D.lines[+el.dataset.i].start; v.play(); }));
+  demoLabels();
+}
+function setAudio(m) {
+  D.audio = m;
+  const time = v.currentTime || 0, playing = !v.paused;
+  a.src = `demo/${D.pair}/${m}.m4a`;
+  a.addEventListener("loadedmetadata", () => { a.currentTime = time; if (playing) a.play().catch(() => {}); }, { once: true });
+  $$("#aud button").forEach((b) => b.classList.toggle("on", b.dataset.v === m));
+}
+$$("#pairSel button").forEach((b) => (b.onclick = () => { v.pause(); loadPair(b.dataset.v); }));
+$$("#aud button").forEach((b) => (b.onclick = () => setAudio(b.dataset.v)));
+$$("#sub button").forEach((b) => (b.onclick = () => { D.sub = b.dataset.v; D.cur = -2; $$("#sub button").forEach((x) => x.classList.toggle("on", x === b)); }));
+$$("#sub button").forEach((b) => b.classList.toggle("on", b.dataset.v === D.sub));
+const toggle = () => (v.paused ? v.play() : v.pause());
+$("#bigplay").onclick = toggle; $("#pp").onclick = toggle; v.onclick = toggle;
+v.addEventListener("play", () => { a.currentTime = v.currentTime; a.play().catch(() => {}); });
+v.addEventListener("pause", () => a.pause());
+v.addEventListener("seeking", () => (a.currentTime = v.currentTime));
+$("#seek").onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const f = LANG === "fa" ? (r.right - e.clientX) / r.width : (e.clientX - r.left) / r.width;
+  v.currentTime = f * (v.duration || 30);
+};
+(function tick() {
+  const time = v.currentTime, d = v.duration || 0;
+  if (!v.paused && a.readyState >= 2 && Math.abs(a.currentTime - time) > 0.25) a.currentTime = time;
+  stage.classList.toggle("playing", !v.paused);
+  $("#pp").innerHTML = svg(v.paused ? "play" : "pause");
+  $("#seekb").style.width = (d ? time / d : 0) * 100 + "%";
+  $("#ptime").textContent = `${fmt(time)} / ${fmt(d)}`;
+  let i = -1;
+  for (let k = 0; k < D.lines.length; k++) if (D.lines[k].start <= time && time <= D.lines[k].end + 0.35) i = k;
+  if (i !== D.cur) {
+    D.cur = i;
+    const l = D.lines[i];
+    $("#st").textContent = l && D.sub !== "off" ? l.tgt : "";
+    $("#ss").textContent = l && D.sub === "both" ? l.src : "";
+    document.querySelectorAll("#lines .line").forEach((el) => el.classList.toggle("cur", +el.dataset.i === i));
+    const el = document.querySelector(`#lines .line[data-i="${i}"]`);
+    if (el && !$("#lines").matches(":hover")) el.parentNode.scrollTo({ top: el.offsetTop - 80, behavior: "smooth" });
+  }
+  requestAnimationFrame(tick);
+})();
+
+// ---------------------------------------------------------------- sections
+function renderFeats() {
+  $("#feats").innerHTML = FEATS.map(([i, en, fa]) => { const [h, p] = L(en, fa); return `<div class="card feat"><div class="ico">${svg(i)}</div><h3>${h}</h3><p>${p}</p></div>`; }).join("");
+}
+let pIdx = 0, pTimer = setInterval(() => { pIdx = (pIdx + 1) % PIPE.length; renderPipe(); }, 4500);
+function renderPipe() {
+  $("#pipe").innerHTML = PIPE.map((p, i) => `${i ? '<div class="parrow"><i style="animation-delay:' + i * 0.3 + 's"></i></div>' : ""}<div class="pstep ${i === pIdx ? "on" : ""}" data-i="${i}"><div class="n">${t("how.step", { n: num(i + 1) })}</div><div class="t">${p[LANG][0]}</div><div class="m">${p.m}</div></div>`).join("");
+  const p = PIPE[pIdx], [title, desc, kv] = p[LANG];
+  $("#pdetail").innerHTML = `<div><h3>${title} <span class="muted" style="font-size:15px;direction:ltr;unicode-bidi:isolate">${p.m}</span></h3><p>${desc}</p></div><dl class="kv">${kv.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl>`;
+  document.querySelectorAll(".pstep").forEach((el) => (el.onclick = () => { pIdx = +el.dataset.i; clearInterval(pTimer); renderPipe(); }));
+}
+let shotIdx = 0;
+function renderShots() {
+  $("#tabs").innerHTML = SHOTS.map((s, i) => `<button data-i="${i}" class="${i === shotIdx ? "on" : ""}">${L(s[1], s[2])}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { shotIdx = +b.dataset.i; renderShots(); }));
+  const s = SHOTS[shotIdx];
+  $("#shotImg").src = `screenshots/${LANG}/${s[0]}.png`;
+  $("#shotImg").alt = L(s[1], s[2]);
+  $("#shotCap").textContent = L(s[3], s[4]);
+}
+function size(mb) { return mb >= 1000 ? `${num(mb / 1000, 1)} ${t("gb")}` : `${num(mb)} ${t("mb")}`; }
+function renderCalc() {
+  const checked = new Set([...document.querySelectorAll("#mlist input:checked")].map((x) => +x.dataset.i));
+  $("#mlist").innerHTML = MODELS.map(([n, en, fa, s, r], i) => `<label class="mi ${r ? "locked" : ""}"><input type="checkbox" data-i="${i}" ${r || checked.has(i) ? "checked" : ""} ${r ? "disabled" : ""}/><span class="nm"><b>${n}</b>${r ? `<span class="req">${t("calc.required")}</span>` : ""}<small>${L(en, fa)}</small></span><span class="sz">${size(s)}</span></label>`).join("");
+  calc();
+}
+function calc() {
+  const mb = MODELS.reduce((acc, m, i) => acc + (m[4] || $(`#mlist input[data-i="${i}"]`).checked ? m[3] : 0), 0);
+  const net = +$("#rNet").value;
+  $("#vNet").textContent = `${num(net)} ${t("mbps")}`;
+  $("#cTotal").textContent = `${num(mb / 1000, 2)} ${t("gb")}`;
+  const sec = (mb * 8) / net;
+  $("#cTime").textContent = sec < 60 ? `${num(Math.ceil(sec))} ${t("s")}` : sec < 3600 ? `${num(Math.ceil(sec / 60))} ${t("min")}` : `${num(sec / 3600, 1)} ${t("h")}`;
+  $("#cDisk").textContent = `${num((mb + 1400) / 1000, 1)} ${t("gb")}`;
+}
+$("#mlist").addEventListener("change", calc);
+$("#rNet").addEventListener("input", calc);
+function renderRoad() {
+  $("#road").innerHTML = ROAD.map(([d, en, ens, fa, fas]) => `<div class="ri ${d ? "done" : "next"}"><span class="dot">${d ? svg("check") : ""}</span><div><b>${L(en, fa)}</b><small>${L(ens, fas)}</small></div></div>`).join("");
+}
+function renderFaq() {
+  $("#faqList").innerHTML = FAQ.map(([q, ans, qf, af]) => `<details><summary>${L(q, qf)}</summary><p>${L(ans, af)}</p></details>`).join("");
+}
+
+// ---------------------------------------------------------------- live simulator
+let simT = 0, simTotal = 20, plan = null, last = performance.now();
+function computePlan() {
+  const lat = +$("#rLat").value, rat = +$("#rRat").value, gap = +$("#rGap").value, adp = $("#rAdp").checked;
+  $("#vLat").textContent = `${num(lat, 1)} ${t("s")}`;
+  $("#vRat").textContent = `${num(rat, 2)}×`;
+  $("#vGap").textContent = `${num(gap, 2)} ${t("s")}`;
+  const S = SIM[LANG], spk = [];
+  let time = 0.3;
+  for (const s of S) { spk.push({ a: time, b: time + s[2] }); time += s[2] + gap; }
+  const dub = [];
+  let cursor = 0, maxSp = 1;
+  spk.forEach((s, i) => {
+    const start = Math.max(s.b + lat, cursor);
+    const waiting = spk.filter((x, j) => j > i && x.b + lat <= start).length;
+    const lag = start - s.b;  // same rule as the app: speed up as the dub falls behind
+    const sp = adp ? Math.min(1 + 0.12 * waiting + 0.1 * Math.max(0, lag - 1.5), 1.35) : 1;
+    maxSp = Math.max(maxSp, sp);
+    const len = (S[i][2] * rat) / sp;
+    dub.push({ a: start, b: start + len, sp });
+    cursor = start + len;
+  });
+  simTotal = Math.ceil(Math.max(cursor, spk.at(-1).b) + 0.8);
+  plan = { spk, dub };
+  const X = (x) => (x / simTotal) * 100 + "%", W = (p, q) => ((q - p) / simTotal) * 100 + "%";
+  $("#rowS").innerHTML = spk.map((s, i) => `<div class="bar spk" id="bs${i}" style="left:${X(s.a)};width:${W(s.a, s.b)}">${i + 1}</div>`).join("");
+  $("#rowD").innerHTML = dub.map((d, i) => `<div class="bar dub" id="bd${i}" style="left:${X(d.a)};width:${W(d.a, d.b)}">${i + 1}${d.sp > 1.01 ? `<span class="sp">${d.sp.toFixed(2)}×</span>` : ""}</div>`).join("");
+  $("#axis").innerHTML = Array.from({ length: 6 }, (_, k) => `<span>${Math.round((simTotal * k) / 5)}s</span>`).join("");
+  $("#oFirst").textContent = `${num(dub[0].a - spk[0].b, 1)} ${t("s")}`;
+  $("#oLag").textContent = `${num(dub.at(-1).b - spk.at(-1).b, 1)} ${t("s")}`;
+  $("#oMax").textContent = `${num(maxSp, 2)}×`;
+}
+["rLat", "rRat", "rGap", "rAdp"].forEach((id) => $("#" + id).addEventListener("input", computePlan));
+(function simLoop(now) {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  simT += dt;
+  if (simT > simTotal + 1.2) simT = 0;
+  if (plan) {
+    $("#ph").style.left = Math.min(simT / simTotal, 1) * 100 + "%";
+    const S = SIM[LANG];
+    const si = plan.spk.findIndex((s) => simT >= s.a && simT <= s.b);
+    const di = plan.dub.findIndex((s) => simT >= s.a && simT <= s.b);
+    plan.spk.forEach((_, i) => $("#bs" + i)?.classList.toggle("active", i === si));
+    plan.dub.forEach((_, i) => $("#bd" + i)?.classList.toggle("active", i === di));
+    $("#nowS").textContent = si >= 0 ? S[si][0] : "…";
+    $("#nowS").dir = LANG === "fa" ? "ltr" : "rtl";
+    $("#nowD").textContent = di >= 0 ? S[di][1] : "…";
+  }
+  requestAnimationFrame(simLoop);
+})(performance.now());
+
+// ---------------------------------------------------------------- copy + reveal + start
+document.querySelectorAll(".code").forEach((c) => {
+  const b = document.createElement("button");
+  b.className = "copy"; b.textContent = "Copy";
+  b.onclick = () => navigator.clipboard.writeText(c.firstChild.textContent.trim()).then(() => { b.textContent = "✓"; b.classList.add("ok"); setTimeout(() => { b.textContent = "Copy"; b.classList.remove("ok"); }, 1500); });
+  c.appendChild(b);
+});
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+applyLang();
+document.querySelectorAll(".reveal").forEach((el) => { el.classList.remove("in"); io.observe(el); });
+loadPair(D.pair);
+</script>
+</body>
+</html>
