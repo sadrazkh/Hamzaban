@@ -17,6 +17,7 @@ Subtitles and dubs your movies, and translates speech live: Whisper · HY‑MT �
 ![Bilingual](https://img.shields.io/badge/UI-English%20%7C%20فارسی-8b7bff)
 ![GPU](https://img.shields.io/badge/GPU-optional%20(CUDA%20%2F%20Vulkan)-76B900?logo=nvidia&logoColor=white)
 ![Status](https://img.shields.io/badge/status-prototype-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/en/player.png" alt="Hamzaban player: a Persian clip dubbed into English with bilingual subtitles" width="100%" />
 
@@ -238,3 +239,7 @@ docs/                        GitHub Pages site
 [Nava](https://huggingface.co/Nimruz/Nava) ·
 [pywebview](https://pywebview.flowrl.com/) ·
 [FFmpeg](https://ffmpeg.org/)
+
+## License
+
+Hamzaban's code is released under the [MIT License](LICENSE). The models it downloads are not part of this repository and keep their own licenses (see [Models](#models)).

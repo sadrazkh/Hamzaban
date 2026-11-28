@@ -17,6 +17,7 @@
 ![Bilingual](https://img.shields.io/badge/UI-English%20%7C%20فارسی-8b7bff)
 ![GPU](https://img.shields.io/badge/GPU-optional%20(CUDA%20%2F%20Vulkan)-76B900?logo=nvidia&logoColor=white)
 ![Status](https://img.shields.io/badge/status-prototype-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/fa/player.png" alt="پخش‌کننده‌ی همزبان با دوبله‌ی فارسی و زیرنویس دوزبانه" width="100%" />
 
@@ -238,3 +239,7 @@ docs/                        صفحه‌ی GitHub Pages
 [Nava](https://huggingface.co/Nimruz/Nava) ·
 [pywebview](https://pywebview.flowrl.com/) ·
 [FFmpeg](https://ffmpeg.org/)
+
+## مجوز
+
+کد همزبان با [مجوز MIT](LICENSE) منتشر شده است. مدل‌هایی که دانلود می‌کند جزو این مخزن نیستند و هر کدام مجوز خودش را دارد.
