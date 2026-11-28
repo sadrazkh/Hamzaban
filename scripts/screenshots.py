@@ -50,6 +50,7 @@ def main() -> None:
     ap.add_argument("--player-job")
     ap.add_argument("--player-t", default="10")
     ap.add_argument("--export-job", help="job id to show in the export dialog")
+    ap.add_argument("--gemini", action="store_true", help="also shoot the Gemini settings card")
     ap.add_argument("--live-file")
     ap.add_argument("--live-src", default="en")
     ap.add_argument("--live-tgt", default="fa")
@@ -95,6 +96,12 @@ def main() -> None:
             time.sleep(0.4)
             t.shot(out / "player.png")
             t.js("closePlayer()")
+
+        if a.gemini:  # the Gemini card in settings
+            open_("settings", 2.5)
+            t.js("document.getElementById('gemCard').scrollIntoView({block: 'start'}); document.querySelector('.main').scrollTop -= 24")
+            time.sleep(0.6)
+            t.shot(out / "gemini.png")
 
         if a.export_job:  # the export dialog, MP4-for-TV selected
             open_("movie", 2.5)

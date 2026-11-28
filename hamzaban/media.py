@@ -252,3 +252,27 @@ def export_tv_mp4(src: str, info: MediaInfo, audio_m4a: Path, out: Path, audio_l
             pass
     run([*common, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-profile:v", "high", "-level", "4.1",
          *tail], info.duration, progress, cancelled, cwd)  # fmt: skip
+
+
+_RUBBERBAND: bool | None = None
+
+
+def stretch(audio, sr: int, speed: float):
+    """Change speaking speed without changing pitch (rubberband if this ffmpeg has it, else atempo)."""
+    import numpy as np
+
+    global _RUBBERBAND
+    if abs(speed - 1.0) < 0.02 or not len(audio):
+        return audio
+    require()
+    if _RUBBERBAND is None:
+        out = subprocess.run([FFMPEG, "-hide_banner", "-filters"], capture_output=True, text=True, creationflags=NO_WINDOW)
+        _RUBBERBAND = " rubberband " in out.stdout
+    filt = f"rubberband=tempo={speed:.4f}:pitchq=quality" if _RUBBERBAND else f"atempo={speed:.4f}"
+    fmt = ["-f", "f32le", "-ar", str(sr), "-ac", "1"]
+    p = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", *fmt, "-i", "pipe:0", "-af", filt, *fmt, "pipe:1"],
+                       input=np.ascontiguousarray(audio, dtype=np.float32).tobytes(), capture_output=True,
+                       creationflags=NO_WINDOW)  # fmt: skip
+    if p.returncode != 0 or not p.stdout:
+        raise RuntimeError(f"ffmpeg stretch failed: {p.stderr.decode('utf-8', 'replace')[-300:]}")
+    return np.frombuffer(p.stdout, np.float32).copy()

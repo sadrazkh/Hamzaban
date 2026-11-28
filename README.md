@@ -14,7 +14,8 @@ Subtitles and dubs your movies, and translates speech live: Whisper · HY‑MT �
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Offline](https://img.shields.io/badge/100%25-offline-2fd5c6)
+![Offline](https://img.shields.io/badge/offline-first-2fd5c6)
+![Gemini](https://img.shields.io/badge/Gemini-optional-8e75ff?logo=googlegemini&logoColor=white)
 ![Bilingual](https://img.shields.io/badge/UI-English%20%7C%20فارسی-8b7bff)
 ![GPU](https://img.shields.io/badge/GPU-optional%20(CUDA%20%2F%20Vulkan)-76B900?logo=nvidia&logoColor=white)
 ![Status](https://img.shields.io/badge/status-prototype-orange)
@@ -33,7 +34,8 @@ Subtitles and dubs your movies, and translates speech live: Whisper · HY‑MT �
 | 🎬 **Cinema** | Give it a movie. It transcribes the speech, translates it, and builds **subtitles** and a **dub** that you can switch on and off in its own player. Export an **MP4 that plays on any TV**, or a full MKV with every track. |
 | 🎙️ **Live translation** | From the microphone, system audio (YouTube, a call, a meeting) or a file, it translates and speaks **sentence by sentence**. While the speaker says the next sentence, the previous one is already being dubbed. |
 | 🌐 **Bilingual** | The whole interface is in **English and Persian** (LTR and RTL), and it translates in both directions. 33 languages for translation, 99 for speech recognition. |
-| 🔒 **Offline** | After a one-time model download, nothing ever leaves your computer. No account, no subscription. |
+| 🔒 **Offline** | After a one‑time model download, nothing ever leaves your computer. No account, no subscription. |
+| ✨ **Gemini, if you want** | Add your own Google Gemini API key for better translation and far more natural voices. Only text is sent; the video stays on your computer. |
 
 > [!TIP]
 > **See it working:** the [project page](https://sadrazkh.github.io/Hamzaban/) has two real, unedited outputs (**English → Persian** and **Persian → English**) that you can play, switch between original and dub, and toggle subtitles. It also has an interactive simulator of the live pipeline.
@@ -198,6 +200,27 @@ Quick checks without the UI:
 
 With system audio, play the dub on headphones or another device; otherwise it is captured and translated again.
 
+## ✨ Better quality with Google Gemini (optional)
+
+<img src="docs/screenshots/en/gemini.png" alt="The Google Gemini card in Models & settings" width="100%" />
+
+Hamzaban works offline. For a more natural voice and a smarter translation, it can also use Google's Gemini with **your own API key**:
+
+- **Translation:** subtitles go to Gemini 40 lines at a time, with the lines before them as context, so names and pronouns stay consistent. Anything it misses is translated offline.
+- **Voice:** 30 Gemini voices (Charon, Kore, Sulafat, …), expressive and far more natural than the offline ones. Each line is fitted to its time slot by time‑stretching that keeps the pitch.
+
+**Set it up**
+
+1. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (sign in with your Google account).
+2. In **Models & settings ▸ Google Gemini**, paste the key, press **Save**, then **Test connection**. Press ▶ to hear the voices.
+3. In **Cinema**, set **Translator** to **Gemini** and pick a voice from the **Gemini (online)** group. For a movie you already processed, use **Re‑dub**: choose a Gemini voice, or switch the translator to redo the translation.
+
+> [!NOTE]
+> - **Privacy:** only text is sent (subtitle lines to translate, translated lines to speak). The video and its audio stay on your computer. The key is stored only in `data/settings.json` on this computer.
+> - **Cost and limits:** Gemini's free tier has daily limits, which AI Studio shows. With billing on, the voice for an hour of dub costs about $0.50 with Flash‑Lite TTS or $0.80 with Flash TTS (2026 prices). Several lines are spoken per request to save requests, and every line is cached, so a re‑dub never pays twice.
+> - **When Gemini is unavailable** (no internet, a limit, a wrong key), translation falls back to the offline model and the movie card says so. A Gemini dub stops with a clear message and keeps the lines already spoken; press **Re‑dub** later to continue.
+> - Live translation always stays offline.
+
 ## Models
 
 Select, download (resumable, size‑verified), cancel or delete each one from **Models & settings ▸ Model manager**.
@@ -237,6 +260,7 @@ Deep link: `#play/<job-id>/<seconds>/<both|tgt|src|off>` opens the player at tha
 - [x] MKV export with multiple audio and subtitle tracks
 - [x] **Export for the TV**: an MP4 that plays anywhere, optional burned‑in subtitles, and a gentle dub pace for older viewers
 - [x] **Re‑dub** with another voice, pace or background mode without processing the film again
+- [x] **Optional Google Gemini** translation and voices, with your own key
 - [x] Bilingual interface (English / Persian), translation in both directions
 - [ ] **Keep the actor's voice** (voice cloning)
 - [ ] A different voice per character (speaker diarisation)
@@ -258,9 +282,9 @@ hamzaban/
   catalog.py, downloader.py  model catalog, resumable verified downloads
   media.py                   ffmpeg / ffprobe
   audio_io.py                microphone, system audio (WASAPI loopback), file input, playback
-  engines/                   asr · mt · tts · vad · separation
+  engines/                   asr · mt · tts · vad · separation · gemini (optional, online)
 web/                         UI (HTML/CSS/JS, no build step) · i18n.js holds every string
-scripts/                     model download, tests, screenshots
+scripts/                     model download, tests, screenshots, gemini_mock.py (Gemini API stand-in)
 docs/                        GitHub Pages site
 ```
 

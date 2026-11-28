@@ -55,7 +55,10 @@ RTL_LANGS = {"fa", "ar", "ur", "he"}
 TRANSLATE_WITH_CONTEXT = False
 
 DEFAULT_SETTINGS = {
-    "movie": {"src_lang": "auto", "tgt_lang": "fa", "voice": "", "dub": True, "bg_mode": "auto", "pace": "normal"},
+    "movie": {"src_lang": "auto", "tgt_lang": "fa", "voice": "", "dub": True, "bg_mode": "auto", "pace": "normal", "mt": "local"},
+    # optional online engine; the key stays in data/settings.json on this computer and is never sent to the UI
+    "gemini": {"api_key": "", "text_model": "gemini-3.5-flash-lite", "tts_model": "gemini-3.8-flash-lite-tts",
+               "style": "Read like a calm, clear documentary narrator, with natural intonation."},
     "live": {
         "source": "mic",
         "input": None,

@@ -199,27 +199,43 @@ function langOptions(sel, { auto = false, value } = {}) {
     S.langs.map((l) => `<option value="${l.code}">${esc(RTL() ? l.fa : l.en)}</option>`).join("");
   if (v) sel.value = v;
 }
-function voiceOptions(sel, lang, value) {
+/** Offline voices for the language; with online=true also the Gemini voices (movies only, not live). */
+function voiceOptions(sel, lang, value, online = false) {
   const v = value ?? sel.value;
   const q = (id) => (/-high$/.test(id) ? 0 : /-low$/.test(id) ? 2 : 1);
-  const vs = S.voices.filter((x) => x.lang === lang).sort((a, b) => q(a.id) - q(b.id) || a.id.localeCompare(b.id));
-  sel.innerHTML = vs.length ? vs.map((x) => `<option value="${x.id}">${esc(voiceLabel(x))}</option>`).join("") : `<option value="">${esc(t("voice.none"))}</option>`;
-  sel.disabled = !vs.length;
-  if (v && vs.some((x) => x.id === v)) sel.value = v;
+  const vs = S.voices.filter((x) => !x.online && x.lang === lang).sort((a, b) => q(a.id) - q(b.id) || a.id.localeCompare(b.id));
+  const gs = online ? S.voices.filter((x) => x.online) : [];
+  const opt = (x) => `<option value="${x.id}">${esc(voiceLabel(x))}</option>`;
+  let html = vs.map(opt).join("");
+  if (gs.length) html = (vs.length ? `<optgroup label="${esc(t("voice.offline"))}">${html}</optgroup>` : "") + `<optgroup label="${esc(t("voice.gemini"))}">${gs.map(opt).join("")}</optgroup>`;
+  sel.innerHTML = html || `<option value="">${esc(t("voice.none"))}</option>`;
+  sel.disabled = !vs.length && !gs.length;
+  if (v && [...vs, ...gs].some((x) => x.id === v)) sel.value = v;
+}
+const gemOn = () => !!(S.status && S.status.gemini && S.status.gemini.configured);
+/** The translator select: offline HY-MT, or Gemini when a key is set. */
+function mtOptions(sel, value) {
+  const [loc, gem] = sel.options;
+  loc.textContent = t("mt.local");
+  gem.textContent = t(gemOn() ? "mt.gemini" : "mt.gemini_nokey");
+  gem.disabled = !gemOn();
+  sel.value = value === "gemini" && gemOn() ? "gemini" : "local";
 }
 
 function fillMovieOptions() {
   const m = S.settings.movie;
   langOptions($("#mSrc"), { auto: true, value: $("#mSrc").value || m.src_lang });
   langOptions($("#mTgt"), { value: $("#mTgt").value || m.tgt_lang });
-  voiceOptions($("#mVoice"), $("#mTgt").value, $("#mVoice").value || m.voice);
+  voiceOptions($("#mVoice"), $("#mTgt").value, $("#mVoice").value || m.voice, true);
+  mtOptions($("#mMt"), $("#mMt").dataset.init ? $("#mMt").value : m.mt);
+  $("#mMt").dataset.init = 1;
   if (!$("#mBg").dataset.init) {
     $("#mBg").value = m.bg_mode || "auto";
     $("#mPace").value = m.pace || "normal";
     $("#mDub").checked = m.dub !== false;
     $("#mBg").dataset.init = 1;
   }
-  $("#mTgt").onchange = () => voiceOptions($("#mVoice"), $("#mTgt").value);
+  $("#mTgt").onchange = () => voiceOptions($("#mVoice"), $("#mTgt").value, undefined, true);
 }
 
 function bindMovie() {
@@ -255,6 +271,7 @@ async function startJob(path) {
     dub: $("#mDub").checked,
     bg_mode: $("#mBg").value,
     pace: $("#mPace").value,
+    mt: $("#mMt").value,
   };
   try {
     upsertJob(await api.post("/api/jobs", body));
@@ -288,7 +305,8 @@ function jobCard(j) {
   if (j.status === "queued") statusHtml = `<span class="badge">${ico("clock")}${t("job.queued")}</span>`;
   else if (j.status === "running") statusHtml = `<span class="badge run">${j.stage ? t("stage." + j.stage) : t("job.processing")}</span><b>${num(j.progress * 100)}%</b>`;
   else if (j.status === "done") {
-    const parts = [j.subs_ready && t("job.subs"), j.dub_ready && t("job.dub"), j.n_lines && t("job.lines", { n: num(j.n_lines) })].filter(Boolean);
+    const usesGem = (j.opts && j.opts.mt === "gemini") || String((j.opts && j.opts.voice) || "").startsWith("gemini:");
+    const parts = [j.subs_ready && t("job.subs"), j.dub_ready && t("job.dub"), j.n_lines && t("job.lines", { n: num(j.n_lines) }), usesGem && "Gemini"].filter(Boolean);
     statusHtml = `<span class="badge ok">${ico("check")}${t("job.done")}</span><span class="muted">${parts.join(" · ")}</span>`;
     if (j.export && j.export.status === "running") statusHtml += `<span class="badge run">${t("job.exporting", { p: num((j.export.progress || 0) * 100) })}</span>`;
   } else if (j.status === "error") statusHtml = `<span class="badge err">${t("job.error")}</span>`;
@@ -307,6 +325,7 @@ function jobCard(j) {
       <div class="job-status">${statusHtml}</div>
       ${running ? `<div class="progress run"><div style="width:${(j.progress * 100).toFixed(1)}%"></div></div><div class="stages" title="${STAGES.map((s) => t("stage." + s)).join(" › ")}">${stages}</div>` : ""}
       ${j.status === "error" ? `<div class="job-err">${esc(tErr(j.error))}</div>` : ""}
+      ${j.warning && j.warning.startsWith("gemini_fallback") ? `<div class="job-warn">${ico("alert")}<span>${esc(t("job.warn_gemini", { e: tErr(j.warning.split(":")[1] || "") }))}</span></div>` : ""}
       <div class="job-actions">
         ${playable ? `<button class="btn sm primary" data-act="play">${ico("play")}${t("btn.play")}</button>` : ""}
         ${j.status === "done" ? `<button class="btn sm" data-act="export">${ico("download")}${t("btn.export")}</button>` : ""}
@@ -416,12 +435,13 @@ function renderRedub() {
   const j = S.jobs.get(D.jid);
   if (!j) return closeModal();
   const o = j.opts || {};
-  const keep = { voice: $("#rVoice")?.value, pace: $("#rPace")?.value, bg: $("#rBg")?.value };
+  const keep = { voice: $("#rVoice")?.value, pace: $("#rPace")?.value, bg: $("#rBg")?.value, mt: $("#rMt")?.value };
   $("#modalBody").innerHTML = `
     ${modalHead("speaker", t("redub.title"), j.title)}
     <p class="modal-text">${esc(t("redub.desc"))}</p>
     <div class="modal-fields">
       <label class="field"><span>${esc(t("opt.voice"))}</span><select id="rVoice"></select></label>
+      <label class="field"><span>${esc(t("opt.mt"))}</span><select id="rMt"><option value="local"></option><option value="gemini"></option></select></label>
       <label class="field"><span>${esc(t("opt.pace"))}</span><select id="rPace">
         <option value="normal">${esc(t("pace.normal"))}</option><option value="gentle">${esc(t("pace.gentle"))}</option></select></label>
       <label class="field"><span>${esc(t("opt.bg"))}</span><select id="rBg">
@@ -431,12 +451,13 @@ function renderRedub() {
       <button class="btn ghost" data-close>${esc(t("btn.close"))}</button>
       <button class="btn primary" data-go>${ico("speaker")}${esc(t("redub.go"))}</button>
     </div>`;
-  voiceOptions($("#rVoice"), j.tgt_lang, keep.voice || o.voice);
+  voiceOptions($("#rVoice"), j.tgt_lang, keep.voice || o.voice, true);
+  mtOptions($("#rMt"), keep.mt || o.mt || "local");
   $("#rPace").value = keep.pace || o.pace || "normal";
   $("#rBg").value = keep.bg || o.bg_mode || "auto";
   $("#modalBody [data-go]").onclick = async () => {
     try {
-      upsertJob(await api.post(`/api/jobs/${j.id}/redub`, { voice: $("#rVoice").value, pace: $("#rPace").value, bg_mode: $("#rBg").value }));
+      upsertJob(await api.post(`/api/jobs/${j.id}/redub`, { voice: $("#rVoice").value, pace: $("#rPace").value, bg_mode: $("#rBg").value, mt: $("#rMt").value }));
       toast(t("toast.redub_queued"), "ok");
       closeModal();
     } catch (e) {
@@ -874,6 +895,7 @@ function bindSettings() {
     M.sel = new Set(e.target.checked ? M.items.filter((i) => !i.installed && !i.dl).map((i) => i.key) : []);
     renderModels();
   };
+  bindGemini();
   $("#sGpu").onchange = async (e) => {
     S.settings = await api.post("/api/settings", { gpu: e.target.checked });
     toast(t("toast.after_restart"), "info");
@@ -1011,6 +1033,78 @@ function renderSettings() {
     <dt>FFmpeg</dt><dd>${t(st.models.ffmpeg ? "hw.ffmpeg_ok" : "hw.ffmpeg_missing")}</dd>`;
   $("#pathList").innerHTML = `<dt>${t("paths.app")}</dt><dd class="ltr">${esc(st.paths.root)}</dd><dt>${t("paths.models")}</dt><dd class="ltr">${esc(st.paths.models)}</dd><dt>${t("paths.data")}</dt><dd class="ltr">${esc(st.paths.data)}</dd>`;
   $("#sGpu").checked = S.settings ? S.settings.gpu !== false : true;
+  renderGemini();
+}
+
+// ------------------------------------------------------------------ Gemini (optional, online)
+function renderGemini() {
+  const g = (S.settings && S.settings.gemini) || {};
+  const on = gemOn();
+  $("#gemState").innerHTML = on
+    ? `<span class="badge ok">${ico("check")}${esc(t("gem.on", { hint: g.key_hint || "" }))}</span>`
+    : `<span class="badge">${esc(t("gem.off"))}</span>`;
+  $("#gKey").placeholder = on ? t("gem.key_saved", { hint: g.key_hint || "" }) : "AIza…";
+  $("#gRemove").hidden = !on || g.key_hint === "env";
+  $("#gTtsModel").value = g.tts_model || "gemini-3.8-flash-lite-tts";
+  $("#gTextModel").value = g.text_model || "gemini-3.5-flash-lite";
+  if (document.activeElement !== $("#gStyle")) $("#gStyle").value = g.style || "";
+  const keep = $("#gVoice").value;
+  $("#gVoice").innerHTML = S.voices.filter((v) => v.online).map((v) => `<option value="${v.id.slice(7)}">${esc(voiceLabel(v))}</option>`).join("");
+  if (keep) $("#gVoice").value = keep;
+  if (!$("#gLang").dataset.init) { $("#gLang").value = LANG; $("#gLang").dataset.init = 1; }
+  ["gVoice", "gLang", "gPlay", "gTest"].forEach((id) => ($("#" + id).disabled = !on));
+}
+
+async function saveGemini(patch) {
+  S.settings = await api.post("/api/settings", { gemini: patch });
+  await refreshStatus();
+  fillMovieOptions();
+  renderGemini();
+}
+
+function bindGemini() {
+  $("#gSave").onclick = async () => {
+    const k = $("#gKey").value.trim();
+    if (!k) return $("#gKey").focus();
+    try {
+      await saveGemini({ api_key: k });
+      $("#gKey").value = "";
+      toast(t("gem.saved"), "ok", 6000);
+    } catch (e) { toast(e.message, "err"); }
+  };
+  $("#gKey").onkeydown = (e) => { if (e.key === "Enter") $("#gSave").click(); };
+  $("#gRemove").onclick = async () => { if (confirm(t("gem.confirm_remove"))) await saveGemini({ api_key: "" }); };
+  $("#gTtsModel").onchange = () => saveGemini({ tts_model: $("#gTtsModel").value });
+  $("#gTextModel").onchange = () => saveGemini({ text_model: $("#gTextModel").value });
+  $("#gStyle").onchange = () => saveGemini({ style: $("#gStyle").value.trim() });
+  $("#gPlay").onclick = async () => {
+    const b = $("#gPlay");
+    b.disabled = true;
+    try {
+      const r = await fetch(`/api/gemini/sample?voice=${encodeURIComponent($("#gVoice").value)}&lang=${$("#gLang").value}`);
+      if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail; } catch {} throw new Error(tErr(d)); }
+      const a = $("#gAudio") || Object.assign(document.body.appendChild(document.createElement("audio")), { id: "gAudio" });
+      if (a.src) URL.revokeObjectURL(a.src);
+      a.src = URL.createObjectURL(await r.blob());
+      await a.play();
+    } catch (e) { toast(e.message, "err", 7000); }
+    b.disabled = false;
+  };
+  $("#gTest").onclick = async () => {
+    const out = $("#gTestOut");
+    out.hidden = false;
+    out.className = "span2 muted gem-out";
+    out.textContent = t("gem.testing");
+    $("#gTest").disabled = true;
+    try {
+      const r = await api.post("/api/gemini/test");
+      out.classList.add(r.ok ? "ok" : "err");
+      out.textContent = r.ok
+        ? `${t("gem.test_ok", { text: num(r.text_ms / 1000, 1), tts: num(r.tts_ms / 1000, 1) })} · ${r.translation}`
+        : tErr(r.error) + (r.info ? ` · ${r.info}` : "");
+    } catch (e) { out.classList.add("err"); out.textContent = e.message; }
+    $("#gTest").disabled = false;
+  };
 }
 
 boot();

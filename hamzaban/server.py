@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
 import mimetypes
 import os
 import subprocess
@@ -21,6 +23,7 @@ from . import __version__, config, gpu, media
 from .catalog import BY_KEY, CATALOG, missing_required
 from .downloader import DownloadManager, uninstall
 from .engines.asr import ASR
+from .engines import gemini as gem
 from .engines.mt import Translator
 from .engines.tts import TTS
 from .movie import JobManager
@@ -55,6 +58,7 @@ class Engines:
 settings = config.load_settings()
 hub = Hub()
 engines = Engines(settings.get("gpu", True))
+engines.gemini = gem.Gemini(lambda: settings.get("gemini", {}))
 jobs = JobManager(engines, hub.publish)
 live_session = None
 live_lock = threading.Lock()
@@ -106,7 +110,9 @@ def status():
         "mt_device": engines.mt.device,
         "models": _models_status(),
         "voices": [{"id": v.id, "lang": v.lang, "label_fa": v.label, "label_en": v.label_en, "gender": v.gender}
-                   for v in engines.tts.voices.values()],
+                   for v in engines.tts.voices.values()] + _gemini_voices(),
+        "gemini": {"configured": engines.gemini.configured(), "text_models": gem.TEXT_MODELS,
+                   "tts_models": gem.TTS_MODELS, "key_url": gem.KEY_URL},
         "langs": [{"code": k, "fa": v[0], "en": v[1], "rtl": k in config.RTL_LANGS} for k, v in config.LANGS.items()],
         "live": live_session is not None,
         "downloading": downloads.busy(),
@@ -115,21 +121,68 @@ def status():
     }
 
 
+def _gemini_voices() -> list[dict]:
+    if not engines.gemini.configured():
+        return []
+    return [{"id": f"gemini:{n}", "lang": "*", "online": True, "label_en": f"{n} · {en}", "label_fa": f"{n} · {fa}",
+             "gender": g} for n, en, fa, g in gem.VOICES]  # fmt: skip
+
+
+def _public_settings() -> dict:
+    """Settings for the UI: the Gemini key is replaced by whether one is set and its last 4 characters."""
+    s = json.loads(json.dumps(settings))
+    g = s.setdefault("gemini", {})
+    key = (g.pop("api_key", "") or "").strip()
+    g["has_key"] = engines.gemini.configured()
+    g["key_hint"] = f"…{key[-4:]}" if len(key) >= 8 else ("env" if g["has_key"] else "")
+    return s
+
+
 @app.get("/api/settings")
 def get_settings():
-    return settings
+    return _public_settings()
 
 
 @app.post("/api/settings")
 async def set_settings(req: Request):
     body = await req.json()
+    g = body.get("gemini")
+    if isinstance(g, dict):
+        g.pop("has_key", None)
+        g.pop("key_hint", None)
+        if "api_key" in g:
+            g["api_key"] = (g["api_key"] or "").strip()
     for k, v in body.items():
         if isinstance(v, dict) and isinstance(settings.get(k), dict):
             settings[k].update(v)
         else:
             settings[k] = v
     config.save_settings(settings)
-    return settings
+    return _public_settings()
+
+
+@app.post("/api/gemini/test")
+def gemini_test():
+    """One tiny translation and one tiny speech request, to check the key, the models and the voice."""
+    g = engines.gemini
+    try:
+        t0 = time.time()
+        tr = g.translate_batch(["Good evening. Welcome to the old library."], "en", "fa")[0] or ""
+        t1 = time.time()
+        audio, sr = g.tts(tr or "سلام", "Charon", g.style())
+        t2 = time.time()
+    except gem.GeminiError as ex:
+        return {"ok": False, "error": ex.code, "info": ex.detail}
+    return {"ok": True, "translation": tr, "text_ms": int((t1 - t0) * 1000), "tts_ms": int((t2 - t1) * 1000),
+            "audio_s": round(len(audio) / sr, 2)}  # fmt: skip
+
+
+@app.get("/api/gemini/sample")
+def gemini_sample(voice: str, lang: str = "fa"):
+    try:
+        return Response(engines.gemini.sample(voice, lang), media_type="audio/wav")
+    except gem.GeminiError as ex:
+        raise HTTPException(400, ex.code)
 
 
 # ---------------------------------------------------------------- model manager
@@ -183,7 +236,7 @@ def list_jobs():
 async def create_job(req: Request):
     b = await req.json()
     path = (b.get("path") or "").strip().strip('"')
-    opts = {k: b.get(k, settings["movie"].get(k)) for k in ("src_lang", "tgt_lang", "voice", "dub", "bg_mode", "pace")}
+    opts = {k: b.get(k, settings["movie"].get(k)) for k in ("src_lang", "tgt_lang", "voice", "dub", "bg_mode", "pace", "mt")}
     settings["movie"].update(opts)
     config.save_settings(settings)
     try:

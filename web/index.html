@@ -72,6 +72,7 @@
             <span class="arrow ic flip" data-icon="arrowLeft"></span>
             <label class="field"><span data-i18n="opt.tgt"></span><select id="mTgt"></select></label>
             <label class="field"><span data-i18n="opt.voice"></span><select id="mVoice"></select></label>
+            <label class="field"><span data-i18n="opt.mt"></span><select id="mMt"><option value="local"></option><option value="gemini"></option></select></label>
             <label class="field">
               <span data-i18n="opt.bg"></span>
               <select id="mBg">
@@ -191,6 +192,37 @@
               <div class="step"><span class="ic" data-icon="speaker"></span><b data-i18n="how.tts"></b><small>Piper · sherpa-onnx</small></div>
             </div>
             <div class="kv mt" id="pathList"></div>
+          </div>
+          <div class="card span2" id="gemCard">
+            <div class="models-head">
+              <h3><span class="ic" data-icon="sparkles"></span><span data-i18n="gem.title"></span></h3>
+              <span id="gemState"></span>
+            </div>
+            <p class="muted small-note" data-i18n="gem.note"></p>
+            <div class="gem-grid">
+              <div class="field span2">
+                <span data-i18n="gem.key"></span>
+                <div class="inline">
+                  <input type="password" id="gKey" autocomplete="off" spellcheck="false" dir="ltr" />
+                  <button class="btn sm primary" id="gSave"><span data-i18n="gem.save"></span></button>
+                  <button class="btn sm ghost" id="gRemove"><span data-i18n="gem.remove"></span></button>
+                </div>
+                <small class="muted"><span data-i18n="gem.get_key"></span> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" dir="ltr">aistudio.google.com/apikey</a></small>
+              </div>
+              <label class="field"><span data-i18n="gem.tts_model"></span><select id="gTtsModel"><option value="gemini-3.8-flash-lite-tts" data-i18n="gem.tts_lite"></option><option value="gemini-3.8-flash-tts" data-i18n="gem.tts_flash"></option></select></label>
+              <label class="field"><span data-i18n="gem.text_model"></span><select id="gTextModel"><option value="gemini-3.5-flash-lite" data-i18n="gem.text_lite"></option><option value="gemini-3.8-flash" data-i18n="gem.text_flash"></option></select></label>
+              <label class="field span2"><span data-i18n="gem.style"></span><input type="text" id="gStyle" dir="auto" /></label>
+              <div class="field">
+                <span data-i18n="gem.listen"></span>
+                <div class="inline"><select id="gVoice"></select><select id="gLang"><option value="fa">فارسی</option><option value="en">English</option></select><button class="btn sm" id="gPlay"><span class="ic" data-icon="play"></span></button></div>
+              </div>
+              <div class="field">
+                <span data-i18n="gem.check"></span>
+                <div class="inline"><button class="btn sm" id="gTest"><span class="ic" data-icon="check"></span><span data-i18n="gem.test"></span></button></div>
+              </div>
+              <div class="span2 muted gem-out" id="gTestOut" hidden></div>
+            </div>
+            <p class="muted small-note gem-cost" data-i18n="gem.cost"></p>
           </div>
           <div class="card span2" id="modelsCard">
             <div class="models-head">

@@ -1,5 +1,41 @@
 # Changelog · تغییرات
 
+## [0.2.0] — 2026-11-28
+
+Optional Google Gemini engine · موتور اختیاری Google Gemini
+
+### English
+
+**Install or update:** download `Hamzaban-v0.2.0.zip` below (or `git pull`) and run `run.bat`. Your settings, models and library are kept.
+
+**New: Google Gemini, optional**
+- Bring your own Google AI Studio API key (**Models & settings ▸ Google Gemini**) for better translation and far more natural dub voices. Offline stays the default, and you choose per movie.
+- **Translation:** subtitles go in batches of 40 with the lines before them as context, so names and pronouns stay consistent. Anything Gemini misses, or can't do (no internet, a limit, a wrong key), is translated offline, and the movie card says so.
+- **Voices:** 30 Gemini voices, a "voice direction" prompt (for example a calm documentary narrator) and a ▶ button to hear each one. Several lines are spoken per request and cut apart at the pauses, then fitted to their time slots by time-stretching that keeps the pitch.
+- **Nothing is paid for twice:** every line Gemini speaks is cached, so a re-dub with another pace or background mode costs nothing.
+- Short rate limits are waited out automatically. A daily limit stops the dub with a clear message and keeps the finished lines; press **Re-dub** later to continue.
+- **Re-dub** can now also redo the translation with the other translator.
+- **Privacy:** only text is sent to Google; the video and its audio stay on your computer. The key is stored only on this computer and is never sent back to the interface.
+- `scripts/gemini_mock.py`: a local stand-in for the Gemini API, for development and tests without a key.
+
+**Please note:** this release was tested end to end against that local stand-in, which follows Google's current documentation. It has not yet run against the real Gemini API, so the first real run may still need a small fix. Use **Test connection** first.
+
+### فارسی
+
+**نصب یا به‌روزرسانی:** `Hamzaban-v0.2.0.zip` را از پایین همین صفحه دانلود کن (یا `git pull`) و `run.bat` را اجرا کن. تنظیمات، مدل‌ها و کتابخانه‌ات سر جایشان می‌مانند.
+
+**تازه: Google Gemini، اختیاری**
+- با کلید API خودت از Google AI Studio (**مدل‌ها و تنظیمات ▸ Google Gemini**) ترجمه‌ی بهتر و صدای دوبله‌ی خیلی طبیعی‌تر بگیر. آفلاین پیش‌فرض می‌ماند و برای هر فیلم خودت انتخاب می‌کنی.
+- **ترجمه:** زیرنویس‌ها در دسته‌های ۴۰ جمله‌ای همراه با جمله‌های قبلی فرستاده می‌شوند تا اسم‌ها و ضمیرها یکدست بمانند. هر جمله‌ای که Gemini جا بیندازد یا نتواند ترجمه کند (بی‌اینترنتی، سقف استفاده، کلید اشتباه) آفلاین ترجمه می‌شود و روی کارت فیلم نوشته می‌شود.
+- **صدا:** ۳۰ صدای Gemini، یک «لحن گوینده» (مثلاً راوی آرام مستند) و دکمه‌ی ▶ برای شنیدن هر صدا. چند جمله در یک درخواست گفته و در مکث‌ها از هم جدا می‌شوند، بعد هر کدام بدون تغییر زیر و بمی صدا در زمان خودش جا می‌گیرد.
+- **هیچ‌چیز دو بار هزینه ندارد:** هر جمله‌ای که Gemini بگوید ذخیره می‌شود؛ دوبله‌ی دوباره با سرعت یا صدای پس‌زمینه‌ی دیگر رایگان است.
+- محدودیت‌های کوتاه‌مدت خودکار صبر و تکرار می‌شوند. سقف روزانه دوبله را با پیغام روشن متوقف می‌کند و جمله‌های ساخته‌شده را نگه می‌دارد؛ بعداً **دوبله‌ی دوباره** را بزن تا ادامه دهد.
+- **دوبله‌ی دوباره** حالا می‌تواند ترجمه را هم با مترجم دیگر از نو انجام دهد.
+- **حریم خصوصی:** فقط متن به Google فرستاده می‌شود؛ تصویر و صدای فیلم روی سیستم خودت می‌ماند. کلید فقط روی همین سیستم ذخیره می‌شود و هیچ‌وقت به رابط کاربری برگردانده نمی‌شود.
+- `scripts/gemini_mock.py`: یک جایگزین محلی برای API جمینای، برای توسعه و تست بدون کلید.
+
+**توجه:** این نسخه کامل با همان جایگزین محلی تست شده که از روی مستندات فعلی Google ساخته شده، ولی هنوز با API واقعی Gemini اجرا نشده؛ ممکن است اولین اجرای واقعی یک اصلاح کوچک لازم داشته باشد. اول دکمه‌ی **آزمایش اتصال** را بزن.
+
 ## [0.1.0] — 2026-11-28
 
 First public prototype · نخستین نسخه‌ی عمومی (نمونه‌ی اولیه)

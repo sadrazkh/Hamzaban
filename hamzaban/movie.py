@@ -62,7 +62,8 @@ class Job:
         self.bg_mode_used = ""
         self.export_path = ""
         self.export: dict = {}  # running/finished export: status, fmt, progress, path, error
-        self.resume = ""  # "dub": rebuild only the dub from the existing translation
+        self.resume = ""  # "dub": rebuild only the dub; "translate": translate again, then dub
+        self.warning = ""  # e.g. "gemini_fallback": Gemini failed and the offline translator took over
         self.cancel_flag = threading.Event()
 
     # ---------- persistence ----------
@@ -76,6 +77,7 @@ class Job:
             "tgt_lang": self.tgt_lang, "n_lines": self.n_lines, "timings": self.timings,
             "bg_mode_used": self.bg_mode_used, "video": self.video, "audio_stream": self.audio_stream,
             "channels": self.channels, "export_path": self.export_path, "export": self.export,
+            "warning": self.warning,
         }  # fmt: skip
 
     def save(self) -> None:
@@ -88,7 +90,7 @@ class Job:
         j = cls(data["src"], data.get("opts", {}), data["id"])
         for k in ("created", "status", "stage", "stages", "error", "duration", "video_ready", "subs_ready",
                   "dub_ready", "src_lang", "tgt_lang", "n_lines", "timings", "bg_mode_used", "video",
-                  "audio_stream", "channels", "export_path"):  # fmt: skip
+                  "audio_stream", "channels", "export_path", "warning"):  # fmt: skip
             if k in data:
                 setattr(j, k, data[k])
         if j.status in ("running", "queued"):
@@ -142,9 +144,12 @@ class JobManager:
             raise RuntimeError("busy")
         if not j.subs_ready or not (j.dir / "lines.json").exists():
             raise RuntimeError("no_translation")
-        j.opts = {**j.opts, **{k: opts[k] for k in ("voice", "pace", "bg_mode") if opts.get(k)}, "dub": True}
-        j.resume, j.status, j.error, j.dub_ready = "dub", "queued", "", False
+        retranslate = bool(opts.get("mt")) and opts["mt"] != j.opts.get("mt", "local")
+        j.opts = {**j.opts, **{k: opts[k] for k in ("voice", "pace", "bg_mode", "mt") if opts.get(k)}, "dub": True}
+        j.resume, j.status, j.error, j.dub_ready = ("translate" if retranslate else "dub"), "queued", "", False
         j.stages["dub"] = j.stages["mix"] = 0.0
+        if retranslate:
+            j.stages["translate"], j.warning = 0.0, ""
         j.cancel_flag = threading.Event()
         j.save()
         self.q.put(j)
@@ -216,11 +221,14 @@ class JobManager:
         cancelled = j.cancel_flag.is_set
         d = j.dir
         o = j.opts
-        if j.resume == "dub":
-            j.resume = ""
+        if j.resume in ("dub", "translate"):
+            resume, j.resume = j.resume, ""
             info = media.probe(j.src)
             a = next((x for x in info.audio if x.index == j.audio_stream), None) or info.audio[0]
-            self._dub_and_mix(j, info, a, j.lines(), None)
+            rows = j.lines()
+            if resume == "translate":
+                self._translate(j, rows)
+            self._dub_and_mix(j, info, a, rows, None)
             return
 
         # 1) prepare --------------------------------------------------------------------------
@@ -253,7 +261,7 @@ class JobManager:
         done()
 
         # 2) transcribe -----------------------------------------------------------------------
-        if j.tgt_lang != o.get("src_lang"):  # warm the translator up while speech recognition runs
+        if j.tgt_lang != o.get("src_lang") and o.get("mt") != "gemini":  # warm the local translator up meanwhile
             threading.Thread(target=self.e.mt.warm, daemon=True, name="mt-warm").start()
         prog, done = self._stage(j, "transcribe")
         src_lang = None if o.get("src_lang", "auto") == "auto" else o["src_lang"]
@@ -266,47 +274,75 @@ class JobManager:
         write_srt(d / "src.srt", [(r["start"], r["end"], r["src"]) for r in rows])
         done()
 
-        # 3) translate ------------------------------------------------------------------------
+        self._translate(j, rows)
+        self._dub_and_mix(j, info, a, rows, preview_thread)
+
+    def _translate(self, j: Job, rows: list[dict]) -> None:
+        cancelled = j.cancel_flag.is_set
+        d, tgt = j.dir, j.tgt_lang
         prog, done = self._stage(j, "translate")
-        tgt = j.tgt_lang
+        j.warning = ""
         if j.src_lang == tgt:
             for r in rows:
                 r["tgt"] = r["src"]
         else:
-            self.e.mt.start()
-            n, finished = len(rows), 0
+            todo = list(range(len(rows)))
+            if j.opts.get("mt") == "gemini":
+                from .engines.gemini import GeminiError
 
-            def work(i: int) -> tuple[int, str]:
-                if cancelled():
-                    raise InterruptedError
-                ctx = [rows[k]["src"] for k in range(max(0, i - 2), i)] if USE_CONTEXT else None
-                return i, self.e.mt.translate(rows[i]["src"], j.src_lang, tgt, ctx)
-
-            with ThreadPoolExecutor(self.e.mt.parallel) as ex:
-                futs = [ex.submit(work, i) for i in range(n)]
-                for f in as_completed(futs):
-                    i, txt = f.result()
-                    rows[i]["tgt"] = txt
-                    finished += 1
-                    if finished % 20 == 0 or finished == n:
-                        prog(finished / max(n, 1))
-                        _write_json(d / "lines.json", rows)
-            # second pass: lines whose translation copies a neighbour's are redone without context
-            if USE_CONTEXT:
-                from .engines.mt import looks_like_echo
-
-                for i in range(1, n):
-                    lo = max(0, i - 2)
-                    prev_t = [rows[k]["tgt"] for k in range(lo, i)]
-                    prev_s = [rows[k]["src"] for k in range(lo, i)]
-                    if looks_like_echo(rows[i]["tgt"], rows[i]["src"], prev_t, prev_s):
-                        log.info("redo line %d without context: %r", i, rows[i]["tgt"])
-                        rows[i]["tgt"] = self.e.mt.translate(rows[i]["src"], j.src_lang, tgt, None)
+                try:
+                    got = self.e.gemini.translate_all([r["src"] for r in rows], j.src_lang, tgt,
+                                                      lambda p: prog(p * 0.9), cancelled)  # fmt: skip
+                    for r, t in zip(rows, got):
+                        r["tgt"] = t or ""
+                    todo = [i for i, t in enumerate(got) if not t]
+                    if self.e.gemini.last_error is not None:
+                        j.warning = f"gemini_fallback:{self.e.gemini.last_error.code}"
+                    if todo:
+                        log.info("gemini left %d of %d lines; translating those offline", len(todo), len(rows))
+                except GeminiError as ex:  # no key, bad key, limit, outage: the offline translator takes over
+                    log.warning("gemini translation failed (%s %s); using the offline translator", ex.code, ex.detail)
+                    j.warning = f"gemini_fallback:{ex.code}"
+            if todo:
+                self._translate_local(j, rows, todo, prog, cancelled)
         _write_json(d / "lines.json", rows)
         write_srt(d / "tgt.srt", [(r["start"], r["end"], r["tgt"]) for r in rows])
         j.subs_ready = True
         done()
-        self._dub_and_mix(j, info, a, rows, preview_thread)
+
+    def _translate_local(self, j: Job, rows: list[dict], todo: list[int], prog, cancelled) -> None:
+        d, tgt = j.dir, j.tgt_lang
+        self.e.mt.start()
+        n, finished = len(todo), 0
+
+        def work(i: int) -> tuple[int, str]:
+            if cancelled():
+                raise InterruptedError
+            ctx = [rows[k]["src"] for k in range(max(0, i - 2), i)] if USE_CONTEXT else None
+            return i, self.e.mt.translate(rows[i]["src"], j.src_lang, tgt, ctx)
+
+        with ThreadPoolExecutor(self.e.mt.parallel) as ex:
+            futs = [ex.submit(work, i) for i in todo]
+            for f in as_completed(futs):
+                i, txt = f.result()
+                rows[i]["tgt"] = txt
+                finished += 1
+                if finished % 20 == 0 or finished == n:
+                    prog(finished / max(n, 1))
+                    _write_json(d / "lines.json", rows)
+        # second pass: lines whose translation copies a neighbour's are redone without context
+        if USE_CONTEXT:
+            from .engines.mt import looks_like_echo
+
+            for i in todo:
+                if i == 0:
+                    continue
+                lo = max(0, i - 2)
+                prev_t = [rows[k]["tgt"] for k in range(lo, i)]
+                prev_s = [rows[k]["src"] for k in range(lo, i)]
+                if looks_like_echo(rows[i]["tgt"], rows[i]["src"], prev_t, prev_s):
+                    log.info("redo line %d without context: %r", i, rows[i]["tgt"])
+                    rows[i]["tgt"] = self.e.mt.translate(rows[i]["src"], j.src_lang, tgt, None)
 
     def _dub_and_mix(self, j: Job, info, a, rows: list[dict], preview_thread) -> None:
         cancelled = j.cancel_flag.is_set
@@ -314,13 +350,27 @@ class JobManager:
 
         # 4) dub ------------------------------------------------------------------------------
         voice = o.get("voice") or self.e.tts.default_voice(tgt)
-        if not o.get("dub", True) or not voice or voice not in self.e.tts.voices:
+        online = bool(voice) and voice.startswith("gemini:")
+        if not o.get("dub", True) or not voice or (not online and voice not in self.e.tts.voices):
             j.stages["dub"] = j.stages["mix"] = 1.0
             if preview_thread:
                 preview_thread.join()
             return
         prog, done = self._stage(j, "dub")
-        synth_track(self.e.tts, voice, rows, info.duration, d / "dub.wav", prog, cancelled, o.get("pace", "normal"))
+        pace = o.get("pace", "normal")
+        if online:  # speak every line once with Gemini (cached), then fit each to its slot by time-stretching
+            name = voice.split(":", 1)[1]
+            spoken = self.e.gemini.lines_audio([r["tgt"] for r in rows], name, self.e.gemini.style(pace),
+                                               lambda p: prog(p * 0.85), cancelled)  # fmt: skip
+
+            def synth(text: str, speed: float):
+                base, rate = spoken[text.strip()]
+                return media.stretch(base, rate, max(speed, 1.0)), rate
+
+            synth_track(synth, rows, info.duration, d / "dub.wav", lambda p: prog(0.85 + p * 0.15), cancelled, pace, natural=True)
+        else:
+            synth_track(lambda text, speed: self.e.tts.synth(text, voice, speed), rows, info.duration, d / "dub.wav",
+                        prog, cancelled, pace)  # fmt: skip
         done()
 
         # 5) mix ------------------------------------------------------------------------------
@@ -400,15 +450,19 @@ def _unique(srcp: Path, tag: str, ext: str) -> Path:
 
 
 # ------------------------------------------------------------------------------------------------
-def synth_track(tts, voice: str, rows: list[dict], duration: float, out: Path, prog, cancelled,
-                pace: str = "normal") -> None:  # fmt: skip
+def synth_track(synth, rows: list[dict], duration: float, out: Path, prog, cancelled,
+                pace: str = "normal", natural: bool = False) -> None:  # fmt: skip
     """Synthesize every translated line and place it at its original time, speeding up lines that are too long.
 
     A line that still does not fit runs past the next line's start; the following lines then start late and
     may speed up a little more (up to 1.5x) until the dub has caught up again.
     Lines are written sequentially (a running cursor) so memory stays small even for a 3-hour film.
+    synth(text, speed) returns (audio, rate). natural=True: the voice already speaks at the pace's tempo
+    (Gemini is told to speak slowly), so the preferred speed is 1.0 and only speed-ups are applied.
     """
     pref, cap = PACES.get(pace, PACES["normal"])
+    if natural:
+        pref = 1.0
     sr = None
     f = None
     cursor = 0  # samples written
@@ -423,14 +477,14 @@ def synth_track(tts, voice: str, rows: list[dict], duration: float, out: Path, p
             nxt = rows[i + 1]["start"] if i + 1 < n else r["end"] + 2.0
             lag = max(0.0, cursor / sr - r["start"]) if sr else 0.0  # how late this line already starts
             slot = max(nxt - r["start"] - lag, 0.4)
-            audio, rate = tts.synth(text, voice, pref)
+            audio, rate = synth(text, pref)
             audio = _trim(audio, rate)
             dur = len(audio) / rate
             if dur > slot * 1.03:
                 limit = min(1.5, cap + 0.1 * max(0.0, lag - 1.0))
                 speed = min(pref * dur / slot, limit)
                 if speed > pref * 1.02:
-                    audio, rate = tts.synth(text, voice, speed)
+                    audio, rate = synth(text, speed)
                     audio = _trim(audio, rate)
             if f is None:
                 sr = rate
