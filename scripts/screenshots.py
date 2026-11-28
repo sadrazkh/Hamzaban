@@ -49,6 +49,7 @@ def main() -> None:
     ap.add_argument("--url", default="http://127.0.0.1:8777")
     ap.add_argument("--player-job")
     ap.add_argument("--player-t", default="10")
+    ap.add_argument("--export-job", help="job id to show in the export dialog")
     ap.add_argument("--live-file")
     ap.add_argument("--live-src", default="en")
     ap.add_argument("--live-tgt", default="fa")
@@ -94,6 +95,13 @@ def main() -> None:
             time.sleep(0.4)
             t.shot(out / "player.png")
             t.js("closePlayer()")
+
+        if a.export_job:  # the export dialog, MP4-for-TV selected
+            open_("movie", 2.5)
+            t.js(f"D.fmt = 'mp4'; D.burn = true; openExport({json.dumps(a.export_job)})")
+            time.sleep(0.7)
+            t.shot(out / "export.png")
+            t.js("closeModal()")
 
         if a.live_file:
             open_("live", 2.5)

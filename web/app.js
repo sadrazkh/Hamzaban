@@ -65,6 +65,7 @@ async function boot() {
   bindNav();
   bindMovie();
   bindPlayer();
+  bindModal();
   bindLive();
   bindSettings();
   connectWS();
@@ -105,6 +106,8 @@ function applyLang(rerender = true) {
     liveStats();
   }
   if (P.job) { const j = P.job; P.job = null; openPlayer(j, true); }
+  if (D.kind === "export") renderExport();
+  else if (D.kind === "redub") renderRedub();
 }
 
 function connectWS() {
@@ -177,6 +180,7 @@ async function refreshStatus() {
 function renderStatus() {
   const st = S.status;
   if (!st) return;
+  $("#appVer").textContent = st.version ? `v${st.version}` : "";
   const m = st.models;
   $("#dotGpu").className = "dot " + (st.cuda > 0 ? "ok" : "warn");
   $("#sysGpu").textContent = st.gpu ? st.gpu.split(",")[0].replace(/^(NVIDIA|AMD|Intel\(R\))\s+(GeForce\s+)?/i, "").replace(/\s+Laptop GPU$/i, " Laptop") : t("sys.no_gpu");
@@ -209,7 +213,12 @@ function fillMovieOptions() {
   langOptions($("#mSrc"), { auto: true, value: $("#mSrc").value || m.src_lang });
   langOptions($("#mTgt"), { value: $("#mTgt").value || m.tgt_lang });
   voiceOptions($("#mVoice"), $("#mTgt").value, $("#mVoice").value || m.voice);
-  if (!$("#mBg").dataset.init) { $("#mBg").value = m.bg_mode || "auto"; $("#mDub").checked = m.dub !== false; $("#mBg").dataset.init = 1; }
+  if (!$("#mBg").dataset.init) {
+    $("#mBg").value = m.bg_mode || "auto";
+    $("#mPace").value = m.pace || "normal";
+    $("#mDub").checked = m.dub !== false;
+    $("#mBg").dataset.init = 1;
+  }
   $("#mTgt").onchange = () => voiceOptions($("#mVoice"), $("#mTgt").value);
 }
 
@@ -245,6 +254,7 @@ async function startJob(path) {
     voice: $("#mVoice").value,
     dub: $("#mDub").checked,
     bg_mode: $("#mBg").value,
+    pace: $("#mPace").value,
   };
   try {
     upsertJob(await api.post("/api/jobs", body));
@@ -262,6 +272,7 @@ function upsertJob(j) {
   if (card) card.replaceWith(jobCard(j));
   else renderLibrary();
   if (P.job && P.job.id === j.id) playerJobUpdate(j, prev);
+  exportUpdate(j, prev);
 }
 
 function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
@@ -279,6 +290,7 @@ function jobCard(j) {
   else if (j.status === "done") {
     const parts = [j.subs_ready && t("job.subs"), j.dub_ready && t("job.dub"), j.n_lines && t("job.lines", { n: num(j.n_lines) })].filter(Boolean);
     statusHtml = `<span class="badge ok">${ico("check")}${t("job.done")}</span><span class="muted">${parts.join(" · ")}</span>`;
+    if (j.export && j.export.status === "running") statusHtml += `<span class="badge run">${t("job.exporting", { p: num((j.export.progress || 0) * 100) })}</span>`;
   } else if (j.status === "error") statusHtml = `<span class="badge err">${t("job.error")}</span>`;
   else if (j.status === "cancelled") statusHtml = `<span class="badge">${t("job.cancelled")}</span>`;
 
@@ -300,6 +312,7 @@ function jobCard(j) {
         ${j.status === "done" ? `<button class="btn sm" data-act="export">${ico("download")}${t("btn.export")}</button>` : ""}
         ${running ? `<button class="btn sm ghost" data-act="cancel">${ico("x")}${t("btn.cancel")}</button>` : ""}
         ${["error", "cancelled"].includes(j.status) ? `<button class="btn sm" data-act="retry">${ico("refresh")}${t("btn.retry")}</button>` : ""}
+        ${["done", "error", "cancelled"].includes(j.status) && j.subs_ready ? `<button class="btn sm ghost" data-act="redub">${ico("speaker")}${t("btn.redub")}</button>` : ""}
         <span style="flex:1"></span>
         <button class="icon-btn" data-act="reveal" title="${esc(t("btn.reveal"))}">${iconSvg("folder")}</button>
         <button class="icon-btn" data-act="delete" title="${esc(t("btn.delete"))}">${iconSvg("trash")}</button>
@@ -323,21 +336,113 @@ async function jobAction(id, act) {
     else if (act === "cancel") await api.post(`/api/jobs/${id}/cancel`);
     else if (act === "retry") await api.post(`/api/jobs/${id}/retry`);
     else if (act === "reveal") await api.post("/api/reveal", { path: j.export_path || j.src });
-    else if (act === "export") exportJob(j);
+    else if (act === "export") openExport(id);
+    else if (act === "redub") openRedub(id);
     else if (act === "delete" && confirm(t("confirm.delete_job", { title: j.title }))) await api.del(`/api/jobs/${id}`);
   } catch (e) {
     toast(e.message, "err");
   }
 }
 
-async function exportJob(j) {
-  toast(t("toast.exporting"), "info", 3000);
-  try {
-    const r = await api.post(`/api/jobs/${j.id}/export`);
-    toast(t("toast.exported"), "ok", 9000, { label: t("btn.show"), fn: () => api.post("/api/reveal", { path: r.path }) });
-  } catch (e) {
-    toast(t("toast.export_failed", { e: e.message }), "err", 8000);
-  }
+// ------------------------------------------------------------------ dialogs: export, re-dub
+const D = { kind: null, jid: null, fmt: store.get("expFmt", "mp4"), burn: store.get("expBurn", false) };
+
+function showModal() { $("#modal").hidden = false; }
+function closeModal() { $("#modal").hidden = true; D.kind = D.jid = null; }
+function bindModal() {
+  $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
+}
+const modalHead = (icon, title, sub) => `
+  <div class="modal-head"><h3>${ico(icon)}${esc(title)}</h3><button class="icon-btn" data-close title="${esc(t("btn.close"))}">${iconSvg("x")}</button></div>
+  <div class="modal-sub muted" title="${esc(sub)}">${esc(sub)}</div>`;
+
+function openExport(jid) { D.kind = "export"; D.jid = jid; renderExport(); showModal(); }
+
+function renderExport() {
+  const j = S.jobs.get(D.jid);
+  if (!j) return closeModal();
+  const ex = j.export || {};
+  const running = ex.status === "running";
+  const opt = (v, icon, title, desc) => `
+    <button class="exp-opt ${D.fmt === v ? "on" : ""}" data-fmt="${v}" ${running ? "disabled" : ""}>
+      <span class="exp-ic">${iconSvg(icon)}</span>
+      <span class="exp-txt"><b>${esc(title)}</b><span>${esc(desc)}</span></span>
+    </button>`;
+  const file = ex.path ? ex.path.split(/[\\/]/).pop() : "";
+  $("#modalBody").innerHTML = `
+    ${modalHead("download", t("exp.title"), j.title)}
+    <div class="exp-opts">${opt("mp4", "tv", t("exp.mp4"), t("exp.mp4_desc"))}${opt("mkv", "film", t("exp.mkv"), t("exp.mkv_desc"))}</div>
+    <label class="switch exp-burn" ${D.fmt !== "mp4" ? "hidden" : ""}>
+      <input type="checkbox" id="expBurn" ${D.burn ? "checked" : ""} ${running ? "disabled" : ""} />
+      <span class="track"><span class="thumb"></span></span>
+      <span><b>${esc(t("exp.burn"))}</b><small>${esc(t("exp.burn_desc"))}</small></span>
+    </label>
+    ${!j.dub_ready ? `<div class="modal-note">${ico("info")}<span>${esc(t("exp.no_dub"))}</span></div>` : ""}
+    ${running ? `<div class="exp-prog"><div class="progress run"><div style="width:${((ex.progress || 0) * 100).toFixed(1)}%"></div></div><span>${esc(t("exp.running", { p: num((ex.progress || 0) * 100) }))}</span></div>` : ""}
+    ${ex.status === "done" && file ? `<div class="modal-note ok">${ico("check")}<span>${esc(t("exp.done"))}<br><code dir="ltr">${esc(file)}</code>${ex.size ? ` · ${fmtBytes(ex.size)}` : ""}</span></div>` : ""}
+    ${ex.status === "error" ? `<div class="modal-note err">${ico("alert")}<span>${esc(t("toast.export_failed", { e: tErr(ex.error) }))}</span></div>` : ""}
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>${esc(t("btn.close"))}</button>
+      ${ex.status === "done" && file ? `<button class="btn" data-reveal>${ico("folder")}${esc(t("btn.reveal"))}</button>` : ""}
+      <button class="btn primary" data-go ${running ? "disabled" : ""}>${ico("download")}${esc(t("exp.go"))}</button>
+    </div>`;
+  $$("#modalBody [data-fmt]").forEach((b) => (b.onclick = () => { D.fmt = b.dataset.fmt; store.set("expFmt", D.fmt); renderExport(); }));
+  const burn = $("#expBurn");
+  if (burn) burn.onchange = () => { D.burn = burn.checked; store.set("expBurn", D.burn); };
+  const rv = $("#modalBody [data-reveal]");
+  if (rv) rv.onclick = () => api.post("/api/reveal", { path: ex.path });
+  $("#modalBody [data-go]").onclick = async () => {
+    try {
+      upsertJob(await api.post(`/api/jobs/${j.id}/export`, { format: D.fmt, burn: D.fmt === "mp4" && D.burn }));
+    } catch (e) {
+      toast(t("toast.export_failed", { e: e.message }), "err", 8000);
+    }
+  };
+}
+
+/** Keep an open export dialog live, and announce finished exports when the dialog is closed. */
+function exportUpdate(j, prev) {
+  const was = (prev && prev.export && prev.export.status) || "", now = (j.export && j.export.status) || "";
+  const open = D.kind === "export" && D.jid === j.id;
+  if (open && (now === "running" || was !== now)) renderExport();
+  if (open || was !== "running" || now === was) return;
+  if (now === "done") toast(t("toast.exported"), "ok", 10000, { label: t("btn.show"), fn: () => api.post("/api/reveal", { path: j.export.path }) });
+  else if (now === "error") toast(t("toast.export_failed", { e: tErr(j.export.error) }), "err", 9000);
+}
+
+function openRedub(jid) { D.kind = "redub"; D.jid = jid; renderRedub(); showModal(); }
+
+function renderRedub() {
+  const j = S.jobs.get(D.jid);
+  if (!j) return closeModal();
+  const o = j.opts || {};
+  const keep = { voice: $("#rVoice")?.value, pace: $("#rPace")?.value, bg: $("#rBg")?.value };
+  $("#modalBody").innerHTML = `
+    ${modalHead("speaker", t("redub.title"), j.title)}
+    <p class="modal-text">${esc(t("redub.desc"))}</p>
+    <div class="modal-fields">
+      <label class="field"><span>${esc(t("opt.voice"))}</span><select id="rVoice"></select></label>
+      <label class="field"><span>${esc(t("opt.pace"))}</span><select id="rPace">
+        <option value="normal">${esc(t("pace.normal"))}</option><option value="gentle">${esc(t("pace.gentle"))}</option></select></label>
+      <label class="field"><span>${esc(t("opt.bg"))}</span><select id="rBg">
+        <option value="auto">${esc(t("bg.auto"))}</option><option value="duck">${esc(t("bg.duck"))}</option><option value="separate">${esc(t("bg.separate"))}</option></select></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>${esc(t("btn.close"))}</button>
+      <button class="btn primary" data-go>${ico("speaker")}${esc(t("redub.go"))}</button>
+    </div>`;
+  voiceOptions($("#rVoice"), j.tgt_lang, keep.voice || o.voice);
+  $("#rPace").value = keep.pace || o.pace || "normal";
+  $("#rBg").value = keep.bg || o.bg_mode || "auto";
+  $("#modalBody [data-go]").onclick = async () => {
+    try {
+      upsertJob(await api.post(`/api/jobs/${j.id}/redub`, { voice: $("#rVoice").value, pace: $("#rPace").value, bg_mode: $("#rBg").value }));
+      toast(t("toast.redub_queued"), "ok");
+      closeModal();
+    } catch (e) {
+      toast(e.message, "err", 7000);
+    }
+  };
 }
 
 // ------------------------------------------------------------------ player
@@ -358,7 +463,7 @@ function bindPlayer() {
   $("#plVol").oninput = (e) => { a.volume = Number(e.target.value); store.set("vol", a.volume); };
   $("#plSide").onclick = () => $(".pl-body").classList.toggle("noside");
   $("#plFull").onclick = toggleFull;
-  $("#plExport").onclick = () => P.job && exportJob(P.job);
+  $("#plExport").onclick = () => P.job && openExport(P.job.id);
   $("#plSubSize").onclick = () => {
     P.scale = P.scale >= 1.4 ? 0.8 : +(P.scale + 0.2).toFixed(1);
     store.set("subScale", P.scale);
@@ -396,6 +501,7 @@ function bindPlayer() {
 
   $("#plStage").addEventListener("mousemove", wake);
   document.addEventListener("keydown", (e) => {
+    if (!$("#modal").hidden) { if (e.key === "Escape") { e.preventDefault(); closeModal(); } return; }
     if ($("#player").hidden || e.target.matches("input, select, textarea")) return;
     const k = e.key.toLowerCase();
     const fwd = RTL() ? "arrowleft" : "arrowright", back = RTL() ? "arrowright" : "arrowleft";

@@ -205,6 +205,22 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .step .num{position:absolute;top:14px;inset-inline-end:20px;font-size:42px;font-weight:900;opacity:.12}
 .step h3{margin:0 0 6px;font-size:17px}
 .step p{margin:0 0 12px;color:var(--text2);font-size:14.5px}
+.rel{text-align:center;color:var(--text2);margin:22px 0 0;font-size:15px}
+.rel a{color:var(--a1);font-weight:700;text-decoration:none}
+.guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:26px;align-items:center;padding:28px}
+.guide h3{margin:0 0 16px;font-size:21px;display:flex;align-items:center;gap:10px}
+.guide h3 svg{width:24px;height:24px;color:var(--a1)}
+.gsteps{counter-reset:g;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+.gsteps li{position:relative;padding-inline-start:44px;color:var(--text2);font-size:15px;line-height:1.75}
+.gsteps li b{color:var(--text)}
+.gsteps li code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;background:#05070a;border:1px solid var(--line);border-radius:7px;padding:1px 6px;color:#cfe8ff}
+.gsteps li::before{counter-increment:g;content:counter(g);position:absolute;inset-inline-start:0;top:1px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--grad);color:#06121a;font-weight:900;font-size:14px}
+[dir=rtl] .gsteps li::before{content:counter(g,persian)}
+.gtip{margin-top:18px;padding:12px 16px;border-radius:14px;background:rgba(47,213,198,.07);border:1px solid rgba(47,213,198,.2);color:var(--text2);font-size:14.5px}
+.gtip b{color:var(--text)}
+.gshot{border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 24px 60px rgba(0,0,0,.45);background:#000}
+.gshot img{width:100%;display:block;animation:fade .4s ease}
+@media(max-width:900px){.guide{grid-template-columns:1fr;padding:20px}}
 .code{position:relative;direction:ltr;text-align:left;background:#05070a;border:1px solid var(--line);border-radius:12px;padding:12px 70px 12px 14px;font-family:Consolas,"Cascadia Code",monospace;font-size:13px;color:#cfe8ff;white-space:pre-wrap;word-break:break-all}
 .copy{position:absolute;top:8px;right:8px;font:inherit;font-family:var(--font);font-size:12px;font-weight:700;padding:3px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text2);cursor:pointer}
 .copy.ok{color:var(--ok)}
@@ -243,7 +259,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
     <a class="brand" href="#"><img src="assets/logo.svg" alt="" /><span data-t="brand"></span></a>
     <div class="links">
       <a href="#demo" data-t="nav.demo"></a><a href="#features" data-t="nav.features"></a><a href="#how" data-t="nav.how"></a>
-      <a href="#sim" data-t="nav.sim"></a><a href="#shots" data-t="nav.shots"></a><a href="#install" data-t="nav.install"></a><a href="#roadmap" data-t="nav.roadmap"></a>
+      <a href="#sim" data-t="nav.sim"></a><a href="#shots" data-t="nav.shots"></a><a href="#install" data-t="nav.install"></a><a href="#guide" data-t="nav.guide"></a><a href="#roadmap" data-t="nav.roadmap"></a>
     </div>
     <div class="seg navlang" id="langSel"><button data-v="en">EN</button><button data-v="fa">فا</button></div>
     <a class="btn gh" href="https://github.com/sadrazkh/Hamzaban"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>GitHub</a>
@@ -374,6 +390,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 cd Hamzaban</div></div>
       <div class="card step reveal"><span class="num">3</span><h3 data-t="inst.s3"></h3><p data-t="inst.s3p"></p><div class="code">.\run.bat</div></div>
     </div>
+    <p class="rel reveal" data-t-html="inst.rel"></p>
+  </div>
+</section>
+
+<section id="guide">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow" data-t="guide.eyebrow"></span><h2 data-t="guide.title"></h2><p data-t="guide.sub"></p></div>
+    <div class="tabs reveal" id="gtabs"></div>
+    <div class="card guide reveal" id="gbody"></div>
   </div>
 </section>
 
@@ -407,7 +432,9 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const T = {
   en: {
     brand: "Hamzaban", "nav.demo": "Demo", "nav.features": "Features", "nav.how": "How it works", "nav.sim": "Live simulator",
-    "nav.shots": "Screenshots", "nav.install": "Install", "nav.roadmap": "Roadmap",
+    "nav.shots": "Screenshots", "nav.install": "Install", "nav.guide": "Guide", "nav.roadmap": "Roadmap",
+    "inst.rel": "Or download the latest release as a ZIP: <a href=\"https://github.com/sadrazkh/Hamzaban/releases/latest\">Releases ↗</a>",
+    "guide.eyebrow": "Guide", "guide.title": "How to use it", "guide.sub": "Three common jobs, step by step. Pick one.",
     "hero.title": "Hamzaban", "hero.alt": "همزبان · “speaking the same language”",
     "hero.sub": "Subtitles and <b>dubs movies</b>, and translates speech <b>live</b>. Entirely on your own computer, with no internet.",
     "hero.cta1": "Watch the demo", "hero.cta2": "Install on Windows",
@@ -440,7 +467,9 @@ const T = {
   },
   fa: {
     brand: "همزبان", "nav.demo": "دمو", "nav.features": "امکانات", "nav.how": "چطور کار می‌کند", "nav.sim": "شبیه‌ساز زنده",
-    "nav.shots": "تصاویر", "nav.install": "نصب", "nav.roadmap": "نقشه‌ی راه",
+    "nav.shots": "تصاویر", "nav.install": "نصب", "nav.guide": "راهنما", "nav.roadmap": "نقشه‌ی راه",
+    "inst.rel": "یا آخرین نسخه را به‌صورت ZIP دانلود کن: <a href=\"https://github.com/sadrazkh/Hamzaban/releases/latest\">صفحه‌ی نسخه‌ها ↗</a>",
+    "guide.eyebrow": "راهنما", "guide.title": "چطور از آن استفاده کنم؟", "guide.sub": "سه کار رایج، قدم‌به‌قدم. یکی را انتخاب کن.",
     "hero.title": "همزبان", "hero.alt": "Hamzaban",
     "hero.sub": "فیلم را <b>زیرنویس و دوبله</b> می‌کند و حرف زدن را <b>لحظه‌ای ترجمه</b> می‌کند. همه‌چیز روی سیستم خودت، بدون اینترنت.",
     "hero.cta1": "دمو را ببین", "hero.cta2": "نصب روی ویندوز",
@@ -473,7 +502,7 @@ const T = {
   },
 };
 const FEATS = [
-  ["film", ["Cinema", "Drop in a movie and get original subtitles, translated subtitles and a dub. Export an MKV with every track."], ["سینما", "فیلم را بکش و رها کن؛ زیرنویس اصلی، زیرنویس ترجمه و دوبله تحویل بگیر. خروجی MKV با همه‌ی ترک‌ها."]],
+  ["film", ["Cinema", "Drop in a movie and get original subtitles, translated subtitles and a dub. Export an MKV with every track, or an MP4 that plays on any TV."], ["سینما", "فیلم را بکش و رها کن؛ زیرنویس اصلی، زیرنویس ترجمه و دوبله تحویل بگیر. خروجی MKV با همه‌ی ترک‌ها، یا MP4 که روی هر تلویزیونی پخش می‌شود."]],
   ["mic", ["Live translation", "Microphone, system audio or a file. Sentence by sentence and pipelined; the dub starts within 1.5 s of each sentence ending."], ["ترجمه‌ی زنده", "میکروفون، صدای سیستم یا فایل. جمله‌به‌جمله و موازی؛ دوبله کمتر از ۱٫۵ ثانیه بعد از پایان جمله پخش می‌شود."]],
   ["lock", ["Fully offline", "Once the models are downloaded, no internet is needed. Your voice never leaves your computer."], ["کاملاً آفلاین", "بعد از دانلود مدل‌ها هیچ اینترنتی لازم نیست. صدای تو هیچ‌وقت از سیستمت بیرون نمی‌رود."]],
   ["music", ["Keeps the music", "Drops the dialogue channel of 5.1 films; in stereo it ducks the original under the dub or separates it with AI."], ["موسیقی حفظ می‌شود", "کانال دیالوگ فیلم‌های ۵.۱ حذف می‌شود؛ در استریو صدای اصلی زیر دوبله کم می‌شود یا با هوش مصنوعی جدا می‌شود."]],
@@ -491,6 +520,7 @@ const SIM = {
   fa: [["Good evening, detective.", "شب بخیر، کارآگاه.", 1.8], ["I didn't expect to see you here tonight.", "فکر نمی‌کردم امشب اینجا ببینمت.", 2.3], ["Well, I had a feeling you would come back to the old library.", "خب، حس می‌کردم به آن کتابخانه‌ی قدیمی برمی‌گردی.", 3.6], ["The book you were looking for is not on the shelf anymore.", "کتابی که دنبالش بودی دیگر روی قفسه نیست.", 3.0], ["Someone took it three days ago, just before the storm.", "یک نفر سه روز پیش، درست قبل از طوفان، برش داشت.", 3.3], ["Do you know who it was? This is important.", "می‌دانی کی بود؟ این مهم است.", 2.6]],
 };
 const SHOTS = [["player", "Player", "پخش‌کننده", "Dub with bilingual subtitles and the full transcript beside the picture", "دوبله با زیرنویس دوزبانه و متن کامل فیلم کنار تصویر"],
+  ["export", "Export", "خروجی", "An MP4 for any TV (subtitles can be burned in), or a full MKV with every track", "MP4 برای هر تلویزیونی (با امکان زیرنویس روی تصویر)، یا MKV کامل با همه‌ی ترک‌ها"],
   ["movie", "Cinema", "سینما", "Pick a movie, languages, the dub voice and how the music is kept; plus your library", "انتخاب فیلم، زبان، صدای دوبلور و نحوه‌ی حفظ موسیقی؛ و کتابخانه‌ی فیلم‌ها"],
   ["live", "Live", "ترجمه زنده", "Microphone or system audio, language swap and an input level meter", "میکروفون یا صدای سیستم، جابه‌جایی زبان‌ها و نمایش سطح صدا"],
   ["live-feed", "Conversation", "گفتگو", "Every sentence with its original, translation and measured latency", "هر جمله با متن اصلی، ترجمه و زمان تأخیرش"],
@@ -505,6 +535,8 @@ const ROAD = [[1, "Bilingual subtitles and movie dubbing", "Keeping the music: 5
   [1, "Pipelined live translation", "Microphone, system audio or a file", "ترجمه‌ی زنده‌ی موازی", "میکروفون، صدای سیستم یا فایل"],
   [1, "Model manager in the app", "Select, resumable download, cancel, delete", "مدیریت مدل‌ها داخل برنامه", "انتخاب، دانلود با ادامه، لغو و حذف"],
   [1, "Bilingual app (EN / FA)", "Persian↔English in both directions", "برنامه‌ی دوزبانه", "ترجمه در هر دو جهت فارسی و انگلیسی"],
+  [1, "Export for the TV", "MP4 for any TV, burned-in subtitles, a gentle dub pace for older viewers", "خروجی برای تلویزیون", "MP4 برای هر تلویزیون، زیرنویس روی تصویر، دوبله‌ی آرام برای سالمندان"],
+  [1, "Re-dub", "New voice or pace without processing the film again", "دوبله‌ی دوباره", "صدا یا سرعت تازه، بدون پردازش دوباره‌ی فیلم"],
   [0, "Keep the actor's voice", "Voice cloning for a more natural dub", "حفظ تن صدای بازیگر", "Voice cloning برای دوبله‌ی طبیعی‌تر"],
   [0, "A different voice per character", "Speaker diarisation and automatic voice choice", "صدای جدا برای هر شخصیت", "تشخیص گوینده و انتخاب خودکار صدا"],
   [0, "Watch while it processes", "Start playback before processing finishes", "تماشا هم‌زمان با پردازش", "شروع پخش پیش از تمام شدن پردازش"],
@@ -512,6 +544,7 @@ const ROAD = [[1, "Bilingual subtitles and movie dubbing", "Keeping the music: 5
   [0, "Android", "The same engines on a phone", "نسخه‌ی اندروید", "همان موتورها روی گوشی"],
   [0, "Echo cancellation", "Dub and system audio on one output", "حذف اکو", "دوبله و صدای سیستم روی یک خروجی"]];
 const FAQ = [
+  ["Can I watch the dub on a TV?", "Yes. Export “MP4 for TV”: one H.264 video and one AAC audio track, which almost every TV, phone and set-top box plays. Copy it to a USB stick (exFAT for files over 4 GB). Turn on burned-in subtitles if you want them visible on any TV.", "می‌توانم دوبله را روی تلویزیون ببینم؟", "بله. خروجی «MP4 برای تلویزیون» بگیر: یک تصویر H.264 و یک صدای AAC که تقریباً هر تلویزیون، گوشی و ست‌تاپ‌باکسی پخش می‌کند. فایل را روی فلش بریز (برای فایل بالای ۴ گیگ، فلش را exFAT کن). اگر زیرنویس هم می‌خواهی، گزینه‌ی زیرنویس روی تصویر را روشن کن تا روی هر تلویزیونی دیده شود."],
   ["Does it really work without internet?", "Yes. Internet is only needed once, to download the models. After that, audio, text and translations never leave your computer.", "واقعاً بدون اینترنت کار می‌کند؟", "بله. فقط برای دانلود یک‌باره‌ی مدل‌ها اینترنت لازم است. بعد از آن صدا، متن و ترجمه هیچ‌وقت از سیستم بیرون نمی‌روند."],
   ["Does the dub keep the actor's voice?", "Not yet. The dub uses a fixed voice (e.g. Amir, Haaniye, Lessac). Voice cloning and a separate voice per character are on the roadmap.", "تن صدای بازیگر حفظ می‌شود؟", "در نسخه‌ی فعلی نه. دوبله با یک صدای ثابت (مثلاً امیر، هانیه یا Lessac) انجام می‌شود. حفظ تن صدا و صدای جدا برای هر شخصیت در نقشه‌ی راه است."],
   ["What happens to the film's music and effects?", "For 5.1 films only the dialogue channel is removed. In stereo, the original is lowered automatically whenever the dub speaks, or you can choose AI dialogue removal (UVR).", "موسیقی و افکت‌های فیلم چه می‌شوند؟", "در فیلم‌های ۵.۱ فقط کانال دیالوگ حذف می‌شود. در استریو صدای اصلی وقتی دوبله حرف می‌زند خودکار کم می‌شود، یا می‌توانی حذف دیالوگ با هوش مصنوعی (UVR) را انتخاب کنی."],
@@ -519,7 +552,49 @@ const FAQ = [
   ["Which languages are supported?", "Speech recognition in 99 languages, translation in 33 (English, Persian, Arabic, Turkish, French, German, Russian, …). Dub voices are installed for English and Persian.", "کدام زبان‌ها پشتیبانی می‌شوند؟", "تشخیص گفتار ۹۹ زبان و ترجمه ۳۳ زبان (انگلیسی، فارسی، عربی، ترکی، فرانسوی، آلمانی، روسی و…). صدای دوبلور برای فارسی و انگلیسی نصب می‌شود."],
   ["In system-audio mode, does the dub get translated again?", "If the dub plays on the same output that is being captured, yes. Send it to headphones or another device; the app warns you about this.", "در حالت صدای سیستم، دوبله دوباره ترجمه می‌شود؟", "اگر دوبله از همان خروجی‌ای پخش شود که ضبط می‌شود، بله. آن را روی هدفون یا دستگاه دیگری بگذار؛ برنامه هم در این حالت هشدار می‌دهد."],
 ];
+const GUIDE = [
+  { icon: "tv", shot: "export",
+    en: ["A documentary for the TV", [
+      "In <b>Cinema</b>, choose the documentary or drag it in. Set <b>Translate to</b> Persian and pick a voice, for example Amir.",
+      "Set <b>Dub pace</b> to <b>Gentle</b> if older viewers will watch: a little slower, and never rushed past 1.2×. Leave background audio on <b>Automatic</b>; the original stays quietly under the dub, like TV documentaries.",
+      "Wait for it to finish (on a laptop with a 4 GB GPU, 44 s of video took 15 s), then play a little in the built-in player to check the translation.",
+      "Click <b>Export</b> and choose <b>MP4 for TV</b>. Turn on <b>burned-in subtitles</b> if they also want to read along.",
+      "The file is saved next to the original as <code>name.hamzaban.fa.tv.mp4</code>. Copy it to a USB stick and open it from the TV's media player."],
+      "<b>Tip:</b> format the stick as exFAT, because FAT32 can't hold files over 4 GB. Already processed a film at normal pace? <b>Re-dub</b> rebuilds just the dub with the gentle pace, without processing the film again."],
+    fa: ["مستند برای تلویزیون", [
+      "در <b>سینما</b> مستند را انتخاب کن یا بکش و رها کن. <b>ترجمه به</b> را فارسی بگذار و یک صدا انتخاب کن، مثلاً امیر.",
+      "اگر سالمندها قرار است ببینند، <b>سرعت دوبله</b> را <b>آرام</b> کن: کمی آهسته‌تر و هیچ‌وقت تندتر از ۱٫۲ برابر. صدای پس‌زمینه را روی <b>خودکار</b> بگذار؛ صدای اصلی آرام زیر دوبله شنیده می‌شود، مثل مستندهای تلویزیون.",
+      "صبر کن تمام شود (روی لپ‌تاپی با گرافیک ۴ گیگ، ۴۴ ثانیه ویدیو ۱۵ ثانیه طول کشید)، بعد کمی در پخش‌کننده‌ی برنامه ببین تا ترجمه را چک کنی.",
+      "روی <b>خروجی</b> بزن و <b>MP4 برای تلویزیون</b> را انتخاب کن. اگر می‌خواهند زیرنویس را هم بخوانند، <b>زیرنویس روی تصویر</b> را روشن کن.",
+      "فایل کنار فایل اصلی با اسم <code>name.hamzaban.fa.tv.mp4</code> ذخیره می‌شود. آن را روی فلش بریز و با پخش‌کننده‌ی تلویزیون بازش کن."],
+      "<b>نکته:</b> فلش را exFAT کن، چون FAT32 فایل بالای ۴ گیگ را نمی‌پذیرد. قبلاً فیلمی را با سرعت معمولی ساخته‌ای؟ <b>دوبله‌ی دوباره</b> فقط دوبله را با سرعت آرام از نو می‌سازد، بدون پردازش دوباره‌ی فیلم."] },
+  { icon: "film", shot: "player",
+    en: ["Watch a movie with subtitles and a dub", [
+      "In <b>Cinema</b>, choose a movie and set the languages. Keep <b>Create dub</b> on.",
+      "When the card says <b>Ready</b>, press <b>Play</b>.",
+      "<b>D</b> switches original ⇄ dub, <b>S</b> cycles the subtitles, and clicking a line in the transcript jumps there.",
+      "To keep everything in one file, <b>Export</b> a <b>full MKV</b>: dub, original audio and both subtitles, for VLC or Kodi."],
+      "<b>Tip:</b> movies are processed one at a time; add several and they wait in a queue."],
+    fa: ["تماشای فیلم با زیرنویس و دوبله", [
+      "در <b>سینما</b> فیلم را انتخاب کن و زبان‌ها را تنظیم کن. <b>ساخت دوبله</b> را روشن نگه دار.",
+      "وقتی روی کارت نوشته شد <b>آماده</b>، روی <b>پخش</b> بزن.",
+      "کلید <b>D</b> بین صدای اصلی و دوبله جابه‌جا می‌کند، <b>S</b> حالت زیرنویس را عوض می‌کند و با کلیک روی هر جمله در متن فیلم به همان‌جا می‌روی.",
+      "برای داشتن همه‌چیز در یک فایل، از <b>خروجی</b> گزینه‌ی <b>MKV کامل</b> را بگیر: دوبله، صدای اصلی و هر دو زیرنویس، برای VLC یا Kodi."],
+      "<b>نکته:</b> فیلم‌ها یکی‌یکی پردازش می‌شوند؛ چند تا اضافه کن، در صف می‌مانند."] },
+  { icon: "mic", shot: "live",
+    en: ["Translate speech live", [
+      "Open <b>Live translation</b> and pick the source: the microphone, or <b>system audio</b> to translate a video call or YouTube.",
+      "Choose the two languages (the swap button flips them) and where the dub should play.",
+      "Press the big button and speak. Each sentence appears with its translation and is dubbed about a second after it ends."],
+      "<b>Tip:</b> with system audio, play the dub on headphones or another device; otherwise the dub is captured and translated again."],
+    fa: ["ترجمه‌ی زنده‌ی گفتار", [
+      "<b>ترجمه زنده</b> را باز کن و ورودی را انتخاب کن: میکروفون، یا <b>صدای سیستم</b> برای ترجمه‌ی تماس تصویری یا یوتیوب.",
+      "دو زبان را انتخاب کن (دکمه‌ی جابه‌جایی آن‌ها را برعکس می‌کند) و بگو دوبله از کجا پخش شود.",
+      "دکمه‌ی بزرگ را بزن و حرف بزن. هر جمله با ترجمه‌اش نشان داده می‌شود و حدود یک ثانیه بعد از پایانش دوبله می‌شود."],
+      "<b>نکته:</b> در حالت صدای سیستم، دوبله را روی هدفون یا دستگاه دیگری پخش کن؛ وگرنه دوبله دوباره ضبط و ترجمه می‌شود."] },
+];
 const ICON = {
+  tv: '<rect x="2.5" y="6" width="19" height="13.5" rx="2"/><path d="M8 2.5l4 3.5 4-3.5M7 22h10"/>',
   film: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/>',
   mic: '<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>',
   lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
@@ -550,7 +625,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));
   $$("#langSel button").forEach((b) => b.classList.toggle("on", b.dataset.v === LANG));
-  renderFeats(); renderPipe(); renderShots(); renderCalc(); renderRoad(); renderFaq(); computePlan(); demoLabels();
+  renderFeats(); renderPipe(); renderShots(); renderGuide(); renderCalc(); renderRoad(); renderFaq(); computePlan(); demoLabels();
   document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
 }
 $$("#langSel button").forEach((b) => (b.onclick = () => {
@@ -644,6 +719,14 @@ function renderShots() {
   $("#shotImg").src = `screenshots/${LANG}/${s[0]}.png`;
   $("#shotImg").alt = L(s[1], s[2]);
   $("#shotCap").textContent = L(s[3], s[4]);
+}
+let gIdx = 0;
+function renderGuide() {
+  $("#gtabs").innerHTML = GUIDE.map((g, i) => `<button data-i="${i}" class="${i === gIdx ? "on" : ""}">${g[LANG][0]}</button>`).join("");
+  document.querySelectorAll("#gtabs button").forEach((b) => (b.onclick = () => { gIdx = +b.dataset.i; renderGuide(); }));
+  const g = GUIDE[gIdx], [title, steps, tip] = g[LANG];
+  $("#gbody").innerHTML = `<div><h3>${svg(g.icon)}${title}</h3><ol class="gsteps">${steps.map((x) => `<li>${x}</li>`).join("")}</ol><div class="gtip">${tip}</div></div>
+    <div class="gshot"><img src="screenshots/${LANG}/${g.shot}.png" alt="${title}" loading="lazy" /></div>`;
 }
 function size(mb) { return mb >= 1000 ? `${num(mb / 1000, 1)} ${t("gb")}` : `${num(mb)} ${t("mb")}`; }
 function renderCalc() {

@@ -55,7 +55,7 @@ RTL_LANGS = {"fa", "ar", "ur", "he"}
 TRANSLATE_WITH_CONTEXT = False
 
 DEFAULT_SETTINGS = {
-    "movie": {"src_lang": "auto", "tgt_lang": "fa", "voice": "", "dub": True, "bg_mode": "auto"},
+    "movie": {"src_lang": "auto", "tgt_lang": "fa", "voice": "", "dub": True, "bg_mode": "auto", "pace": "normal"},
     "live": {
         "source": "mic",
         "input": None,

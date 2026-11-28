@@ -42,7 +42,7 @@
         <div class="sys-card" id="sysCard">
           <div class="sys-row"><span class="dot" id="dotGpu"></span><span id="sysGpu" data-i18n="sys.checking"></span></div>
           <div class="sys-row"><span class="dot" id="dotMt"></span><span id="sysMt" data-i18n="sys.engine"></span></div>
-          <div class="sys-foot" data-i18n="sys.foot"></div>
+          <div class="sys-foot"><span data-i18n="sys.foot"></span> · <span id="appVer" dir="ltr"></span></div>
         </div>
       </div>
     </aside>
@@ -78,6 +78,13 @@
                 <option value="auto" data-i18n="bg.auto"></option>
                 <option value="duck" data-i18n="bg.duck"></option>
                 <option value="separate" data-i18n="bg.separate"></option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="opt.pace"></span>
+              <select id="mPace">
+                <option value="normal" data-i18n="pace.normal"></option>
+                <option value="gentle" data-i18n="pace.gentle"></option>
               </select>
             </label>
             <label class="switch">
@@ -262,6 +269,9 @@
       </aside>
     </div>
   </div>
+
+  <!-- ============ Dialog (export, re-dub) ============ -->
+  <div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true" id="modalBody"></div></div>
 
   <div class="toasts" id="toasts"></div>
   <script src="/icons.js"></script>

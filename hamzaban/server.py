@@ -183,7 +183,7 @@ def list_jobs():
 async def create_job(req: Request):
     b = await req.json()
     path = (b.get("path") or "").strip().strip('"')
-    opts = {k: b.get(k, settings["movie"].get(k)) for k in ("src_lang", "tgt_lang", "voice", "dub", "bg_mode")}
+    opts = {k: b.get(k, settings["movie"].get(k)) for k in ("src_lang", "tgt_lang", "voice", "dub", "bg_mode", "pace")}
     settings["movie"].update(opts)
     config.save_settings(settings)
     try:
@@ -217,13 +217,28 @@ def job_delete(jid: str):
 
 
 @app.post("/api/jobs/{jid}/export")
-def job_export(jid: str):
+async def job_export(jid: str, req: Request):
+    """Start an export: {"format": "mkv" | "mp4", "burn": bool}. Progress arrives as job events."""
     if jid not in jobs.jobs:
         _404()
+    b = await req.json() if (await req.body()) else {}
     try:
-        return {"path": jobs.export(jid)}
-    except Exception as ex:
-        raise HTTPException(500, str(ex)[:500])
+        jobs.export(jid, b.get("format", "mkv"), bool(b.get("burn")))
+    except RuntimeError as ex:
+        raise HTTPException(409, str(ex))
+    return jobs.jobs[jid].to_dict()
+
+
+@app.post("/api/jobs/{jid}/redub")
+async def job_redub(jid: str, req: Request):
+    """Rebuild only the dub with another voice, pace or background mode: {"voice", "pace", "bg_mode"}."""
+    if jid not in jobs.jobs:
+        _404()
+    b = await req.json()
+    try:
+        return jobs.redub(jid, b).to_dict()
+    except RuntimeError as ex:
+        raise HTTPException(409, str(ex))
 
 
 @app.post("/api/reveal")

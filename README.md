@@ -10,6 +10,7 @@ Subtitles and dubs your movies, and translates speech live: Whisper · HY‑MT �
 **English** · [فارسی](README.fa.md)
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo_&_docs-sadrazkh.github.io%2FHamzaban-5fb4f5?style=for-the-badge)](https://sadrazkh.github.io/Hamzaban/)
+[![Download](https://img.shields.io/github/v/release/sadrazkh/Hamzaban?label=download&style=for-the-badge&color=8b7bff)](https://github.com/sadrazkh/Hamzaban/releases/latest)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
@@ -29,7 +30,7 @@ Subtitles and dubs your movies, and translates speech live: Whisper · HY‑MT �
 
 | | |
 |---|---|
-| 🎬 **Cinema** | Give it a movie. It transcribes the speech, translates it, and builds **subtitles** and a **dub** that you can switch on and off in its own player. Export everything as an MKV. |
+| 🎬 **Cinema** | Give it a movie. It transcribes the speech, translates it, and builds **subtitles** and a **dub** that you can switch on and off in its own player. Export an **MP4 that plays on any TV**, or a full MKV with every track. |
 | 🎙️ **Live translation** | From the microphone, system audio (YouTube, a call, a meeting) or a file, it translates and speaks **sentence by sentence**. While the speaker says the next sentence, the previous one is already being dubbed. |
 | 🌐 **Bilingual** | The whole interface is in **English and Persian** (LTR and RTL), and it translates in both directions. 33 languages for translation, 99 for speech recognition. |
 | 🔒 **Offline** | After a one-time model download, nothing ever leaves your computer. No account, no subscription. |
@@ -129,6 +130,8 @@ cd Hamzaban
 .\run.bat
 ```
 
+No git? Download the ZIP of the [latest release](https://github.com/sadrazkh/Hamzaban/releases/latest), unzip it and run `run.bat`.
+
 On first run, `run.bat` creates the Python environment and downloads the required models (about 3 GB). Add optional models later from **Models & settings** inside the app.
 Use `.\run.bat --browser` to open the same interface in your browser instead of a desktop window.
 Switch the language at the bottom of the sidebar. It defaults to your system language.
@@ -162,6 +165,38 @@ Quick checks without the UI:
 - **Text to speech** runs on the CPU, faster than real time.
 
 </details>
+
+## How to use
+
+### 📺 Dub a documentary for the TV
+
+<img src="docs/screenshots/en/export.png" alt="The export dialog with MP4 for TV selected" width="100%" />
+
+1. In **Cinema**, choose the documentary (or drag it in). Set **Translate to** Persian and pick a voice, for example Amir.
+2. If older viewers will watch it, set **Dub pace** to **Gentle**: it speaks a little slower and never rushes past 1.2×; a long line runs a moment late instead and catches up in the next pause. Leave **Background audio** on **Automatic**, so the original stays quietly under the dub, like a TV documentary.
+3. Wait for it to finish. On a laptop with a 4 GB GPU, 44 s of video took 15 s. Play a little in the built‑in player to check the translation.
+4. Click **Export** and choose **MP4 for TV**. Turn on **Burn translated subtitles into the picture** if they also want to read along.
+5. The file is saved next to the original as `name.hamzaban.fa.tv.mp4`. Copy it to a USB stick and open it from the TV's media player.
+
+> [!TIP]
+> - **MP4 for TV** has one H.264 video track (≤1080p) and one AAC audio track, the combination almost every TV, phone and set‑top box plays. Video that is already like that is copied as is, so it takes seconds; anything else (H.265, 10‑bit, 4K) is re‑encoded, on the GPU when there is one.
+> - Format the USB stick as **exFAT**: FAT32 can't hold files over 4 GB.
+> - Already processed a film at normal pace, or want another voice? **Re‑dub** on its card rebuilds only the dub. The transcript and translation are kept, so it is much faster than processing again.
+
+### 🎬 Watch a movie with subtitles and a dub
+
+1. In **Cinema**, choose a movie and set the languages. Keep **Create dub** on.
+2. When the card says **Ready**, press **Play**.
+3. <kbd>D</kbd> switches original ⇄ dub, <kbd>S</kbd> cycles the subtitles, and clicking a line in the transcript jumps there.
+4. To keep everything in one file, **Export** a **Full MKV**: dub (default track), original audio and both subtitles, for VLC, Kodi or a smart TV.
+
+### 🎙️ Translate speech live
+
+1. Open **Live translation** and pick the source: the microphone, or **System audio** for a video call or YouTube.
+2. Choose the two languages (the swap button flips them) and where the dub should play.
+3. Press the big button and speak. Each sentence appears with its translation and is dubbed about a second after it ends.
+
+With system audio, play the dub on headphones or another device; otherwise it is captured and translated again.
 
 ## Models
 
@@ -200,6 +235,8 @@ Deep link: `#play/<job-id>/<seconds>/<both|tgt|src|off>` opens the player at tha
 - [x] Pipelined live translation from microphone, system audio or a file
 - [x] In‑app model manager with resumable, verified downloads
 - [x] MKV export with multiple audio and subtitle tracks
+- [x] **Export for the TV**: an MP4 that plays anywhere, optional burned‑in subtitles, and a gentle dub pace for older viewers
+- [x] **Re‑dub** with another voice, pace or background mode without processing the film again
 - [x] Bilingual interface (English / Persian), translation in both directions
 - [ ] **Keep the actor's voice** (voice cloning)
 - [ ] A different voice per character (speaker diarisation)

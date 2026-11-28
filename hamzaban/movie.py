@@ -31,6 +31,9 @@ STAGES = [  # key, label (the UI translates keys), share of total progress
     ("mix", "mix", 0.12),
 ]
 USE_CONTEXT = config.TRANSLATE_WITH_CONTEXT  # previous two lines as context (see config)
+# dub pace -> (preferred speaking speed, normal speed-up limit). "gentle" speaks a little slower and avoids
+# rushing long lines, for older viewers; it lets lines run later instead and catches up in the pauses.
+PACES = {"normal": (1.0, 1.5), "gentle": (0.92, 1.2)}
 
 
 class Job:
@@ -58,6 +61,8 @@ class Job:
         self.timings: dict[str, float] = {}
         self.bg_mode_used = ""
         self.export_path = ""
+        self.export: dict = {}  # running/finished export: status, fmt, progress, path, error
+        self.resume = ""  # "dub": rebuild only the dub from the existing translation
         self.cancel_flag = threading.Event()
 
     # ---------- persistence ----------
@@ -70,7 +75,7 @@ class Job:
             "subs_ready": self.subs_ready, "dub_ready": self.dub_ready, "src_lang": self.src_lang,
             "tgt_lang": self.tgt_lang, "n_lines": self.n_lines, "timings": self.timings,
             "bg_mode_used": self.bg_mode_used, "video": self.video, "audio_stream": self.audio_stream,
-            "channels": self.channels, "export_path": self.export_path,
+            "channels": self.channels, "export_path": self.export_path, "export": self.export,
         }  # fmt: skip
 
     def save(self) -> None:
@@ -129,6 +134,22 @@ class JobManager:
         old = self.jobs[jid]
         self.delete(jid)
         return self.create(old.src, old.opts)
+
+    def redub(self, jid: str, opts: dict) -> Job:
+        """Rebuild only the dub (new voice, pace or background mode), keeping the transcript and translation."""
+        j = self.jobs[jid]
+        if j.status in ("queued", "running") or j.export.get("status") == "running":
+            raise RuntimeError("busy")
+        if not j.subs_ready or not (j.dir / "lines.json").exists():
+            raise RuntimeError("no_translation")
+        j.opts = {**j.opts, **{k: opts[k] for k in ("voice", "pace", "bg_mode") if opts.get(k)}, "dub": True}
+        j.resume, j.status, j.error, j.dub_ready = "dub", "queued", "", False
+        j.stages["dub"] = j.stages["mix"] = 0.0
+        j.cancel_flag = threading.Event()
+        j.save()
+        self.q.put(j)
+        self._pub(j, force=True)
+        return j
 
     def cancel(self, jid: str) -> None:
         j = self.jobs.get(jid)
@@ -195,6 +216,12 @@ class JobManager:
         cancelled = j.cancel_flag.is_set
         d = j.dir
         o = j.opts
+        if j.resume == "dub":
+            j.resume = ""
+            info = media.probe(j.src)
+            a = next((x for x in info.audio if x.index == j.audio_stream), None) or info.audio[0]
+            self._dub_and_mix(j, info, a, j.lines(), None)
+            return
 
         # 1) prepare --------------------------------------------------------------------------
         prog, done = self._stage(j, "prepare")
@@ -279,6 +306,11 @@ class JobManager:
         write_srt(d / "tgt.srt", [(r["start"], r["end"], r["tgt"]) for r in rows])
         j.subs_ready = True
         done()
+        self._dub_and_mix(j, info, a, rows, preview_thread)
+
+    def _dub_and_mix(self, j: Job, info, a, rows: list[dict], preview_thread) -> None:
+        cancelled = j.cancel_flag.is_set
+        d, o, tgt = j.dir, j.opts, j.tgt_lang
 
         # 4) dub ------------------------------------------------------------------------------
         voice = o.get("voice") or self.e.tts.default_voice(tgt)
@@ -288,7 +320,7 @@ class JobManager:
                 preview_thread.join()
             return
         prog, done = self._stage(j, "dub")
-        synth_track(self.e.tts, voice, rows, info.duration, d / "dub.wav", prog, cancelled)
+        synth_track(self.e.tts, voice, rows, info.duration, d / "dub.wav", prog, cancelled, o.get("pace", "normal"))
         done()
 
         # 5) mix ------------------------------------------------------------------------------
@@ -316,33 +348,67 @@ class JobManager:
             preview_thread.join()
 
     # ---------- export ----------
-    def export(self, jid: str) -> str:
+    def export(self, jid: str, fmt: str = "mkv", burn: bool = False) -> None:
+        """Start an export in the background; progress and the result arrive as job events (job.export)."""
         j = self.jobs[jid]
-        srcp = Path(j.src)
-        out = srcp.with_name(f"{srcp.stem}.hamzaban.{j.tgt_lang}.mkv")
-        k = 2
-        while out.exists():
-            out = srcp.with_name(f"{srcp.stem}.hamzaban.{j.tgt_lang}.{k}.mkv")
-            k += 1
-        subs = []
-        if (j.dir / "tgt.srt").exists():
-            subs.append((j.dir / "tgt.srt", j.tgt_lang, "Hamzaban translation"))
-        if (j.dir / "src.srt").exists():
-            subs.append((j.dir / "src.srt", j.src_lang, "Original"))
-        media.export_mkv(j.src, j.audio_stream, j.dir / "dub.m4a" if j.dub_ready else None, subs, out,
-                         j.tgt_lang, j.duration)  # fmt: skip
-        j.export_path = str(out)
+        if j.export.get("status") == "running" or j.status in ("queued", "running"):
+            raise RuntimeError("busy")
+        fmt = "mp4" if fmt == "mp4" else "mkv"
+        j.export = {"status": "running", "fmt": fmt, "burn": bool(burn), "progress": 0.0, "path": "", "error": ""}
+        self._pub(j, force=True)
+        threading.Thread(target=self._export, args=(j, fmt, bool(burn)), daemon=True, name="export").start()
+
+    def _export(self, j: Job, fmt: str, burn: bool) -> None:
+        def prog(p: float):
+            j.export["progress"] = round(max(0.0, min(1.0, p)), 3)
+            self._pub(j)
+
+        out = None
+        try:
+            srcp = Path(j.src)
+            dub = j.dir / "dub.m4a" if j.dub_ready and (j.dir / "dub.m4a").exists() else None
+            if fmt == "mp4":
+                out = _unique(srcp, f".hamzaban.{j.tgt_lang}.tv", ".mp4")
+                srt = j.dir / "tgt.srt" if burn and (j.dir / "tgt.srt").exists() else None
+                media.export_tv_mp4(j.src, media.probe(j.src), dub or (j.dir / "orig.m4a"), out,
+                                    j.tgt_lang if dub else j.src_lang, srt, prog)  # fmt: skip
+            else:
+                out = _unique(srcp, f".hamzaban.{j.tgt_lang}", ".mkv")
+                subs = []
+                if (j.dir / "tgt.srt").exists():
+                    subs.append((j.dir / "tgt.srt", j.tgt_lang, "Hamzaban translation"))
+                if (j.dir / "src.srt").exists():
+                    subs.append((j.dir / "src.srt", j.src_lang, "Original"))
+                media.export_mkv(j.src, j.audio_stream, dub, subs, out, j.tgt_lang, j.src_lang, j.duration, prog)
+            j.export_path = str(out)
+            j.export.update(status="done", progress=1.0, path=str(out), size=out.stat().st_size)
+        except Exception as ex:
+            log.exception("export %s failed", j.id)
+            if out is not None:
+                out.unlink(missing_ok=True)
+            j.export.update(status="error", error=str(ex)[:500])
         j.save()
         self._pub(j, force=True)
-        return str(out)
+
+
+def _unique(srcp: Path, tag: str, ext: str) -> Path:
+    out, k = srcp.with_name(f"{srcp.stem}{tag}{ext}"), 2
+    while out.exists():
+        out = srcp.with_name(f"{srcp.stem}{tag}.{k}{ext}")
+        k += 1
+    return out
 
 
 # ------------------------------------------------------------------------------------------------
-def synth_track(tts, voice: str, rows: list[dict], duration: float, out: Path, prog, cancelled) -> None:
+def synth_track(tts, voice: str, rows: list[dict], duration: float, out: Path, prog, cancelled,
+                pace: str = "normal") -> None:  # fmt: skip
     """Synthesize every translated line and place it at its original time, speeding up lines that are too long.
 
+    A line that still does not fit runs past the next line's start; the following lines then start late and
+    may speed up a little more (up to 1.5x) until the dub has caught up again.
     Lines are written sequentially (a running cursor) so memory stays small even for a 3-hour film.
     """
+    pref, cap = PACES.get(pace, PACES["normal"])
     sr = None
     f = None
     cursor = 0  # samples written
@@ -355,14 +421,17 @@ def synth_track(tts, voice: str, rows: list[dict], duration: float, out: Path, p
             if not text:
                 continue
             nxt = rows[i + 1]["start"] if i + 1 < n else r["end"] + 2.0
-            slot = max(nxt - r["start"], 0.4)
-            audio, rate = tts.synth(text, voice, 1.0)
+            lag = max(0.0, cursor / sr - r["start"]) if sr else 0.0  # how late this line already starts
+            slot = max(nxt - r["start"] - lag, 0.4)
+            audio, rate = tts.synth(text, voice, pref)
             audio = _trim(audio, rate)
             dur = len(audio) / rate
             if dur > slot * 1.03:
-                speed = min(dur / slot, 1.5)
-                audio, rate = tts.synth(text, voice, speed)
-                audio = _trim(audio, rate)
+                limit = min(1.5, cap + 0.1 * max(0.0, lag - 1.0))
+                speed = min(pref * dur / slot, limit)
+                if speed > pref * 1.02:
+                    audio, rate = tts.synth(text, voice, speed)
+                    audio = _trim(audio, rate)
             if f is None:
                 sr = rate
                 f = sf.SoundFile(str(out), "w", samplerate=sr, channels=1, subtype="PCM_16")

@@ -45,6 +45,8 @@ class MediaInfo:
     width: int
     height: int
     audio: list[AudioStream] = field(default_factory=list)
+    pix_fmt: str = ""
+    vprofile: str = ""
 
 
 def probe(path: str | Path) -> MediaInfo:
@@ -77,7 +79,8 @@ def probe(path: str | Path) -> MediaInfo:
     if not dur:
         dur = max((float(s.get("duration") or 0) for s in d["streams"]), default=0)
     return MediaInfo(dur, v.get("codec_name") if v else None, int(v.get("width", 0)) if v else 0,
-                     int(v.get("height", 0)) if v else 0, audio)  # fmt: skip
+                     int(v.get("height", 0)) if v else 0, audio,
+                     (v or {}).get("pix_fmt", ""), (v or {}).get("profile", ""))  # fmt: skip
 
 
 def pick_audio(info: MediaInfo, lang: str | None) -> AudioStream | None:
@@ -96,11 +99,11 @@ def playable_directly(path: str | Path, info: MediaInfo) -> bool:
 
 
 def run(args: list[str], duration: float = 0, progress: Callable[[float], None] | None = None,
-        cancelled: Callable[[], bool] = lambda: False) -> None:  # fmt: skip
+        cancelled: Callable[[], bool] = lambda: False, cwd: Path | None = None) -> None:  # fmt: skip
     """Run ffmpeg with machine-readable progress."""
     require()
     cmd = [FFMPEG, "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-progress", "pipe:1", "-nostats", *args]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd,
                          encoding="utf-8", errors="replace", creationflags=NO_WINDOW)  # fmt: skip
     assert p.stdout
     for line in p.stdout:
@@ -182,7 +185,7 @@ def mix_dub(bg_mode: str, src: str, stream: int, orig_m4a: Path, bg_wav: Path | 
 
 
 def export_mkv(src: str, stream: int, dub_m4a: Path | None, subs: list[tuple[Path, str, str]], out: Path,
-               tgt_lang: str, duration: float, progress=None) -> None:  # fmt: skip
+               tgt_lang: str, src_lang: str, duration: float, progress=None) -> None:  # fmt: skip
     """MKV with: original video, dub track (default), original audio, and subtitle tracks."""
     args = ["-i", src]
     maps = ["-map", "0:v:0"]
@@ -195,10 +198,57 @@ def export_mkv(src: str, stream: int, dub_m4a: Path | None, subs: list[tuple[Pat
                  f"-metadata:s:a:{ai}", "title=Hamzaban dub", f"-disposition:a:{ai}", "default"]  # fmt: skip
         ai += 1
     maps += ["-map", f"0:a:{stream}"]
-    meta += [f"-disposition:a:{ai}", "0"]
+    meta += [f"-metadata:s:a:{ai}", f"language={ISO639_2.get(src_lang, src_lang or 'und')}",
+             f"-metadata:s:a:{ai}", "title=Original", f"-disposition:a:{ai}", "0" if ai else "default"]  # fmt: skip
     base = len([a for a in args if a == "-i"])
     for j, (path, lang, title) in enumerate(subs):
         args += ["-i", str(path)]
         maps += ["-map", f"{base + j}:0"]
         meta += [f"-metadata:s:s:{j}", f"language={ISO639_2.get(lang, lang)}", f"-metadata:s:s:{j}", f"title={title}"]
     run([*args, *maps, "-c:v", "copy", "-c:a", "copy", "-c:s", "srt", *meta, str(out)], duration, progress)
+
+
+TV_H264_PROFILES = {"Baseline", "Constrained Baseline", "Main", "High"}
+
+
+def tv_needs_encode(info: MediaInfo) -> bool:
+    """Plain 8-bit H.264 up to 1080p plays on almost every TV; anything else is re-encoded."""
+    return not (info.vcodec == "h264" and info.pix_fmt in ("yuv420p", "yuvj420p") and info.height <= 1080
+                and (not info.vprofile or info.vprofile in TV_H264_PROFILES))  # fmt: skip
+
+
+def export_tv_mp4(src: str, info: MediaInfo, audio_m4a: Path, out: Path, audio_lang: str,
+                  burn_srt: Path | None = None, progress=None, cancelled=lambda: False) -> None:  # fmt: skip
+    """The most compatible file there is: one H.264 video track + one stereo AAC track in an MP4.
+
+    burn_srt draws those subtitles into the picture (works on any TV, but re-encodes the video).
+    ffmpeg runs inside the subtitle's folder so the filter gets a bare file name (no Windows path escaping).
+    """
+    audio = ["-map", "1:a:0", "-c:a", "copy", "-metadata:s:a:0", f"language={ISO639_2.get(audio_lang, audio_lang)}"]
+    tail = [*audio, "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1", "-movflags", "+faststart", str(out)]
+    cwd = None
+    if info.vcodec is None:
+        run(["-i", str(audio_m4a), "-map", "0:a:0", "-c:a", "copy", "-movflags", "+faststart", str(out)],
+            info.duration, progress, cancelled)  # fmt: skip
+        return
+    if not burn_srt and not tv_needs_encode(info):
+        run(["-i", src, "-i", str(audio_m4a), "-map", "0:v:0", "-c:v", "copy", *tail], info.duration, progress, cancelled)
+        return
+    vf = "scale=-2:'min(1080,ih)',format=yuv420p"
+    if burn_srt:
+        cwd = burn_srt.parent
+        style = "FontName=Tahoma,FontSize=20,Bold=1,Outline=2,Shadow=1,MarginV=22,MarginL=36,MarginR=36,BorderStyle=1"
+        vf += f",subtitles={burn_srt.name}:charenc=UTF-8:force_style='{style}'"
+    src_abs, audio_abs = str(Path(src).resolve()), str(audio_m4a.resolve())
+    common = ["-i", src_abs, "-i", audio_abs, "-map", "0:v:0", "-vf", vf]
+    out_abs = str(out.resolve())
+    tail[-1] = out_abs
+    if has_nvenc():
+        try:
+            run(["-hwaccel", "auto", *common, "-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "21",
+                 "-profile:v", "high", "-level", "4.1", *tail], info.duration, progress, cancelled, cwd)  # fmt: skip
+            return
+        except RuntimeError:
+            pass
+    run([*common, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-profile:v", "high", "-level", "4.1",
+         *tail], info.duration, progress, cancelled, cwd)  # fmt: skip
